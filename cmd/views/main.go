@@ -97,6 +97,7 @@ func main() {
 	http.HandleFunc("/views/", func(w http.ResponseWriter, r *http.Request) {
 		html := `
 		<p><a href="/admin/organizations">organizations</a></p>
+		<p><a href="/admin/registrations">registrations</a></p>
 		<p><a href="/views/qrcode">qrcode</a></p>
 		<p><a href="/mail/first_phase">mail first phase</a></p>
 		<p><a href="/views/index">index</a></p>
@@ -116,11 +117,7 @@ func main() {
 
 	http.HandleFunc("/admin/organizations", func(w http.ResponseWriter, r *http.Request) {
 
-		user := passkeys.FromContext(r.Context())
-		if user == nil {
-			http.Error(w, "Unauthorized", http.StatusUnauthorized)
-			return
-		}
+		user := &passkeys.User{}
 
 		html, err := adminViews.PageOrganizations("/admin/organizationsjson", user)
 		if err != nil {
@@ -148,12 +145,7 @@ func main() {
 
 	http.HandleFunc("/admin/registrations", func(w http.ResponseWriter, r *http.Request) {
 
-		// Retrieve the user from the request context
-		user := passkeys.FromContext(r.Context())
-		if user == nil {
-			http.Error(w, "Unauthorized", http.StatusUnauthorized)
-			return
-		}
+		user := &passkeys.User{}
 
 		html, err := adminViews.PageRegistrations("/admin/registrationsjson", user)
 		if err != nil {
@@ -183,6 +175,34 @@ func main() {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
 		w.Write(json)
+	})
+
+	http.HandleFunc("/admin/oneregistration", func(w http.ResponseWriter, r *http.Request) {
+
+		user := &passkeys.User{}
+
+		// Get the vat_id from the query string
+		vatID := r.URL.Query().Get("vat_id")
+		if vatID == "" {
+			http.Error(w, "No VAT ID in request", http.StatusInternalServerError)
+			return
+		}
+
+		registration, err := dbService.GetRegistrationByVatID(vatID)
+		if err != nil {
+			http.Error(w, "Registration not found", http.StatusNotFound)
+			return
+		}
+
+		html, err := adminViews.PageOneRegistration(registration, user)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte(html))
 	})
 
 	http.HandleFunc("/views/qrcode", func(w http.ResponseWriter, r *http.Request) {
