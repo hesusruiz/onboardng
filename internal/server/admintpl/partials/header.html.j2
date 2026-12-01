@@ -9,7 +9,9 @@
             </li>
         </ul>
         <ul class="navbar-nav ms-auto">
+            {% if User.Email %}
             <div class="navbar-text me-2">{{ User.Email }}</div>
+            {% endif %}
             <div class="nav-item"><a href="/passkeys/api/logout" class="btn btn-primary">Logoff</a></div>
         </ul>
     </div>
