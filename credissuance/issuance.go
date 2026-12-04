@@ -47,6 +47,7 @@ type LEARIssuanceResponseNew struct {
 			CredentialOfferURI string `json:"credential_offer_uri"`
 		} `json:"body"`
 	} `json:"responses"`
+	IssuanceProcess string `json:"issuance_process"`
 }
 
 // ParseLEARIssuanceRequestBody unmarshals a JSON byte slice into a LEARIssuanceRequestBody.
@@ -245,7 +246,7 @@ func (l *LEARIssuance) LEARIssuanceRequest(ctx context.Context, accessToken stri
 }
 
 // LEARIssuanceRequestNew calls the Issuer to issue a new Verifiable Credential.
-func (l *LEARIssuance) LEARIssuanceRequestNew(ctx context.Context, accessToken string, learCredData *LEARIssuanceRequestBodyNew) (*LEARIssuanceResponseNew, error) {
+func (l *LEARIssuance) LEARIssuanceRequestDirect(ctx context.Context, accessToken string, learCredData *LEARIssuanceRequestBodyNew) (*LEARIssuanceResponseNew, error) {
 
 	if accessToken == "" {
 		return nil, errl.Errorf("access token is required for LEARIssuanceRequest")
@@ -325,5 +326,14 @@ func (l *LEARIssuance) LEARIssuanceRequestNew(ctx context.Context, accessToken s
 	}
 
 	fmt.Printf("Success response body: %v\n", util.PrettyPrint(response))
+
+	// Get the Location header
+	locationHeader := resp.Header.Get("Location")
+	if locationHeader == "" {
+		return nil, errl.Errorf("Location header is missing in response from LEAR Issuance Endpoint")
+	}
+
+	response.IssuanceProcess = locationHeader
+
 	return &response, nil
 }

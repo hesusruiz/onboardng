@@ -140,7 +140,7 @@ func (m *MockIssuance) TMFDeleteOrganization(context context.Context, accessToke
 func (m *MockIssuance) LEARIssuanceRequest(context context.Context, accessToken string, learCredData *credissuance.LEARIssuanceRequestBody) ([]byte, error) {
 	return m.LEARIssuanceRequestFunc(context, accessToken, learCredData)
 }
-func (m *MockIssuance) LEARIssuanceRequestNew(context context.Context, accessToken string, newCredData *credissuance.LEARIssuanceRequestBodyNew) (*credissuance.LEARIssuanceResponseNew, error) {
+func (m *MockIssuance) LEARIssuanceRequestDirect(context context.Context, accessToken string, newCredData *credissuance.LEARIssuanceRequestBodyNew) (*credissuance.LEARIssuanceResponseNew, error) {
 	return m.LEARIssuanceRequestNewFunc(context, accessToken, newCredData)
 }
 func (m *MockIssuance) TMFCreateOrganization(context context.Context, accessToken string, org *credissuance.Organization_Create) (*credissuance.Organization, error) {

@@ -20,10 +20,11 @@ func TestOrganizationAPI(t *testing.T) {
 
 		switch r.URL.Path {
 		case "/tmf-api/party/v4/organization":
-			if r.Method == "GET" {
+			switch r.Method {
+			case "GET":
 				orgs := []Organization{{ID: "1", Name: "Org 1"}}
 				json.NewEncoder(w).Encode(orgs)
-			} else if r.Method == "POST" {
+			case "POST":
 				var org Organization
 				json.NewDecoder(r.Body).Decode(&org)
 				org.ID = "1"
@@ -31,15 +32,16 @@ func TestOrganizationAPI(t *testing.T) {
 				json.NewEncoder(w).Encode(org)
 			}
 		case "/tmf-api/party/v4/organization/1":
-			if r.Method == "GET" {
+			switch r.Method {
+			case "GET":
 				org := Organization{ID: "1", Name: "Org 1"}
 				json.NewEncoder(w).Encode(org)
-			} else if r.Method == "PATCH" {
+			case "PATCH":
 				var org Organization
 				json.NewDecoder(r.Body).Decode(&org)
 				org.ID = "1"
 				json.NewEncoder(w).Encode(org)
-			} else if r.Method == "DELETE" {
+			case "DELETE":
 				w.WriteHeader(http.StatusNoContent)
 			}
 		default:

@@ -5,6 +5,14 @@
     "version": "0.2.0",
     "configurations": [
         {
+            "name": "GetToken",
+            "type": "go",
+            "request": "launch",
+            "mode": "debug",
+            "program": "cmd/gettoken/main.go",
+            "cwd": "."
+        },
+        {
             "name": "Views",
             "type": "go",
             "request": "launch",
@@ -35,7 +43,8 @@
             "program": ".",
             "cwd": "${workspaceFolder}",
             "args": [
-                "serve", "-noauth=true", 
+                "serve",
+                "-noauth=true",
             ]
         }
     ]

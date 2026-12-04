@@ -31,7 +31,7 @@ import (
 // Run is the main entry point for the application
 // It defines the commands that can be run:
 // - serve: run the server and serve the frontend
-// - generate: generate the frontend of the application
+// - generate: generate the frontend of the application (DEPRECATED, DO NOT USE)
 // - seal: seal (encrypt) the application config file
 func Run() error {
 
@@ -554,6 +554,7 @@ func sealConfig(inputPath, outputPath string, newKey bool) error {
 		// Present the credentials to the user
 		fmt.Println("=======================================================================")
 		fmt.Println("✅ CONFIGURATION SEALED WITH POST-QUANTUM ENCRYPTION (MLKEM768-X25519)")
+		fmt.Println("✅ A NEW PRIVATE KEY HAS BEEN GENERATED, BACK IT UP!")
 		fmt.Println("=======================================================================")
 		fmt.Printf("Encrypted File: %s\n", outputPath)
 		fmt.Printf("Private Key:    %s\n", identity.String())
@@ -561,7 +562,7 @@ func sealConfig(inputPath, outputPath string, newKey bool) error {
 		fmt.Println("=======================================================================")
 		fmt.Println("ACTION REQUIRED:")
 		fmt.Println("1. Commit the .age file to your repository.")
-		fmt.Println("2. Set the Private Key as AGE_SECRET_KEY in your environment.")
+		fmt.Println("2. Set the Private Key as AGE_SECRET_KEY in your deployment environment.")
 		fmt.Printf("   (Or use the saved key in %s)\n", secretKeyPath)
 		fmt.Println("3. DO NOT LOSE THIS KEY. It cannot be recovered.")
 		fmt.Println("=======================================================================")
@@ -569,6 +570,7 @@ func sealConfig(inputPath, outputPath string, newKey bool) error {
 		// Present the credentials to the user
 		fmt.Println("=======================================================================")
 		fmt.Println("✅ CONFIGURATION SEALED WITH POST-QUANTUM ENCRYPTION (MLKEM768-X25519)")
+		fmt.Println("✅ THE EXISTING PRIVATE KEY HAS BEEN USED FOR ENCRYPTION")
 		fmt.Println("=======================================================================")
 		fmt.Printf("Encrypted File: %s\n", outputPath)
 		fmt.Printf("Private Key:    %s\n", identity.String())
@@ -576,7 +578,7 @@ func sealConfig(inputPath, outputPath string, newKey bool) error {
 		fmt.Println("=======================================================================")
 		fmt.Println("ACTION REQUIRED:")
 		fmt.Println("1. Commit the .age file to your repository.")
-		fmt.Println("2. Set the Private Key as AGE_SECRET_KEY in your environment.")
+		fmt.Println("2. Set the Private Key as AGE_SECRET_KEY in your deployment environment.")
 		fmt.Println("3. DO NOT LOSE THIS KEY. It cannot be recovered.")
 		fmt.Println("=======================================================================")
 	}

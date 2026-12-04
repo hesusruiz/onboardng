@@ -116,7 +116,7 @@ func NewHTTPServer(cfg *ServerConfig) (*Server, error) {
 	// Perform the run-time checks to see if everything works as expected
 	// Only if we are not in development
 	if !s.Runtime.IsDevelopment() {
-		if err := s.CheckAll(); err != nil {
+		if err := s.CheckAll(true, true, true, true); err != nil {
 			err = errl.Errorf("Self-Diagnostics: failed to check all: %v", err)
 			slog.Error(err.Error())
 
@@ -128,7 +128,8 @@ func NewHTTPServer(cfg *ServerConfig) (*Server, error) {
 			}
 		}
 	} else {
-		if err := s.CheckMail(); err != nil {
+
+		if err := s.CheckAll(true, true, true, true); err != nil {
 			err = errl.Errorf("Self-Diagnostics: failed to check: %v", err)
 			slog.Error(err.Error())
 		}

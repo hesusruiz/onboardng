@@ -59,7 +59,7 @@ func performIssuanceDirect(ctx context.Context, token string, reg *db.Registrati
 		Payload:                   payload,
 	}
 
-	issuanceResponse, err := s.Issuer.LEARIssuanceRequestNew(ctx, token, newCredential)
+	issuanceResponse, err := s.Issuer.LEARIssuanceRequestDirect(ctx, token, newCredential)
 	if err != nil {
 		errIssuance := errl.Errorf("Failed to perform issuance: %v", err)
 		slog.Error("Error calling issuance service", "error", errl.Error(err))

@@ -18,11 +18,13 @@ import (
 // For example, we may insert a record in the database, and then update it and delete it, so that the database is back to the
 // original state.
 
-func (s *Server) CheckAll() error {
+func (s *Server) CheckAll(mail, issuer, tmforum, database bool) error {
 
 	slog.Info("Self-Diagnostics: running all checks")
 
 	ctx := context.Background()
+
+	vatID := "B12345678"
 
 	token, err := s.Issuer.GetAccessToken(ctx)
 	if err != nil {
@@ -30,30 +32,36 @@ func (s *Server) CheckAll() error {
 		return err
 	}
 
-	vatID := "B12345678"
-
-	err = s.CheckMail()
-	if err != nil {
-		err = errl.Errorf("Self-Diagnostics: failed to check Mail: %v", err)
-		return err
+	if mail {
+		err := s.CheckMail()
+		if err != nil {
+			err = errl.Errorf("Self-Diagnostics: failed to check Mail: %v", err)
+			return err
+		}
 	}
 
-	err = s.CheckIssuer(ctx, token, vatID)
-	if err != nil {
-		err = errl.Errorf("Self-Diagnostics: failed to check Issuer: %v", err)
-		return err
+	if issuer {
+		err = s.CheckIssuer(ctx, token, vatID)
+		if err != nil {
+			err = errl.Errorf("Self-Diagnostics: failed to check Issuer: %v", err)
+			return err
+		}
 	}
 
-	err = s.CheckTMForum(ctx, token, vatID)
-	if err != nil {
-		err = errl.Errorf("Self-Diagnostics: failed to check TM Forum: %v", err)
-		return err
+	if tmforum {
+		err := s.CheckTMForum(ctx, token, vatID)
+		if err != nil {
+			err = errl.Errorf("Self-Diagnostics: failed to check TM Forum: %v", err)
+			return err
+		}
 	}
 
-	err = s.CheckDatabase()
-	if err != nil {
-		err = errl.Errorf("Self-Diagnostics: failed to check Database: %v", err)
-		return err
+	if database {
+		err := s.CheckDatabase()
+		if err != nil {
+			err = errl.Errorf("Self-Diagnostics: failed to check Database: %v", err)
+			return err
+		}
 	}
 
 	slog.Info("Self-Diagnostics: all checks passed")
@@ -139,7 +147,7 @@ func (s *Server) CheckIssuer(ctx context.Context, token string, vatID string) er
 			Payload:                   payload,
 		}
 
-		if _, err := s.Issuer.LEARIssuanceRequestNew(ctx, token, newCredential); err != nil {
+		if _, err := s.Issuer.LEARIssuanceRequestDirect(ctx, token, newCredential); err != nil {
 			slog.Error("Error calling issuance service", "error", err)
 
 			// Format the information we sent to the Issuer

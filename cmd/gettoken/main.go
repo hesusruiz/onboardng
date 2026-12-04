@@ -49,6 +49,11 @@ func main() {
 	// Configuration for the Issuer service
 	issuerCfg := cfg
 
+	// Patch the values for testing the new configuration
+	issuerCfg.Issuer.CredentialIssuancePath = "https://issuer.dome-marketplace-sbx.org/issuer/api/v1/issuances"
+	issuerCfg.Verifier.TokenEndpoint = "https://verifier.dome-marketplace-sbx.org/verifier/oidc/token"
+	issuerCfg.Verifier.URL = "https://verifier.dome-marketplace-sbx.org/verifier"
+
 	// Create the Issuer service (acting as client of the Issuer server)
 	issuanceService, err := credissuance.NewLEARIssuance(issuerCfg)
 	if err != nil {
