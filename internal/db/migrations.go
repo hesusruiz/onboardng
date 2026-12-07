@@ -11,7 +11,7 @@ import (
 const (
 	// LatestSchemaVersion is the current schema version created for brand-new databases
 	// by createLatestSchema and reached by running all entries in migrations.
-	LatestSchemaVersion = 3
+	LatestSchemaVersion = 2
 
 	// minSupportedVersion is the oldest database user_version that this binary can
 	// upgrade from. To prune old migrations once every environment (DEV, SBX, PRE, PRO)
@@ -47,7 +47,7 @@ type migration struct {
 // up to LatestSchemaVersion, in ascending version order.
 var migrations = []migration{
 	{
-		version:     3,
+		version:     2,
 		description: "add credential_status column to registrations",
 		up:          migrateToV2,
 	},
