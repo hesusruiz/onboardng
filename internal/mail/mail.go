@@ -121,9 +121,21 @@ func (s *Service) SendFirstPhaseEmail(reg *db.RegistrationRecord) error {
 	cc := s.onboardTeamEmail
 	bcc := s.ccTeamEmail
 
-	htmlContent, err := s.views.RenderEmailFirstPhaseView(s.runtime, s.onboardTeamEmail, reg)
-	if err != nil {
-		return errl.Errorf("failed to render first phase email: %w", err)
+	var htmlContent string
+	var err error
+	// Use the corresponding template for Customer or Provider
+	fmt.Println("***********************************************Role: ", reg.Role)
+	if reg.Role == "Seller" {
+		htmlContent, err = s.views.RenderProviderFirstPhase(s.runtime, s.onboardTeamEmail, reg)
+		if err != nil {
+			return errl.Errorf("failed to render provider first phase email: %w", err)
+		}
+
+	} else {
+		htmlContent, err = s.views.RenderCustomerFirstPhase(s.runtime, s.onboardTeamEmail, reg)
+		if err != nil {
+			return errl.Errorf("failed to render customer first phase email: %w", err)
+		}
 	}
 
 	return s.SendEmailNew(to, cc, bcc, subject, htmlContent)
@@ -140,7 +152,7 @@ func (s *Service) SendSecondPhaseEmail(reg *db.RegistrationRecord) error {
 	cc := s.onboardTeamEmail
 	bcc := s.ccTeamEmail
 
-	htmlContent, err := s.views.RenderEmailSecondPhaseView(s.runtime, s.onboardTeamEmail, reg)
+	htmlContent, err := s.views.RenderProviderSecondPhase(s.runtime, s.onboardTeamEmail, reg)
 	if err != nil {
 		return errl.Errorf("failed to render second phase email: %w", err)
 	}
@@ -158,7 +170,7 @@ func (s *Service) SendReminderEmail(reg *db.RegistrationRecord) error {
 	cc := s.onboardTeamEmail
 	bcc := s.ccTeamEmail
 
-	htmlContent, err := s.views.RenderReminderEmailView(s.runtime, s.onboardTeamEmail, reg)
+	htmlContent, err := s.views.RenderProviderFirstPhaseReminder(s.runtime, s.onboardTeamEmail, reg)
 	if err != nil {
 		return errl.Errorf("failed to render reminder email: %w", err)
 	}

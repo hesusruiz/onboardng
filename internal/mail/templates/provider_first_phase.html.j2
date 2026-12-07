@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DOME Marketplace Onboarding</title>
+</head>
+
+<body style="margin:0;padding:0;background-color:#f5f5f5;font-family:Arial,Helvetica,sans-serif;color:#333333;">
+
+    <!-- Outer wrapper -->
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+        style="background-color:#f5f5f5;">
+        <tr>
+            <td align="center" style="padding:24px 12px;">
+
+                <!-- Main container -->
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+                    style="max-width:600px;background-color:#ffffff;">
+
+                    <!-- TEST WARNING -->
+                    <!-- Test Environment Warning -->
+                    {%if not Runtime.IsProduction%}
+                    <tr>
+                        <td style="
+                            background-color:#bd591a;
+                            color:#ffffff;
+                            text-align:center;
+                            padding:12px;
+                            font-size:14px;
+                            font-weight:bold;
+                        ">
+                            TEST ENVIRONMENT: {{Runtime}} - THIS EMAIL WAS GENERATED FOR TESTING PURPOSES ONLY.
+                            PLEASE DISREGARD THIS MESSAGE UNLESS YOU ARE PARTICIPATING IN ONBOARDING VALIDATION.
+                        </td>
+                    </tr>
+                    {%endif%}
+
+                    <!-- Logo -->
+                    <tr>
+                        <td style="padding:32px 24px 16px 24px;">
+                            <img src="/myassets/logos/DOME_logo_on_white.png" alt="DOME Marketplace" width="160"
+                                style="display:block;border:0;">
+                        </td>
+                    </tr>
+
+
+
+                    <!-- Introduction -->
+                    <tr>
+                        <td style="padding:0 32px 0px 32px;font-size:16px;line-height:1.6;">
+                            <p style="margin-top:0;">
+                                Hi <strong>{{Reg.FirstName}} {{Reg.LastName}}</strong>,
+                            </p>
+
+                            <p>
+                                Thanks for completing your registration to DOME Marketplace!
+                            </p>
+                        </td>
+                    </tr>
+
+                    <!-- Required Action -->
+                    <tr>
+                        <td style="padding:0 32px 12px 32px;">
+                            <div style="
+                  border-left:4px solid #0b6efd;
+                  padding-left:16px;
+                  font-size:16px;
+                  line-height:1.6;
+              ">
+                                <p style="margin-top:0;">
+                                    <strong>Important:</strong>
+                                </p>
+
+                                <p>
+                                    Please remember to perform the second step of the registration process so you can
+                                    publish your products
+                                    on our marketplace. Until then, <strong>you can log in the DOME Marketplace and
+                                        create
+                                        product offerings, but you can not publish them so they are visible to potential
+                                        customers</strong></p>
+
+                            </div>
+
+                            <div style="font-size:16px;line-height:1.6;">
+                                <p>When you are ready, you can continue with the registration and supply additional
+                                    information by clicking again on the "Start Provider
+                                    Onboarding" button in the page below:</p>
+                                <p><a href="https://dome-marketplace.eu/landing-page/providers" target="_blank">DOME
+                                        Marketplace:
+                                        Provider
+                                        onboarding</a>
+                                </p>
+
+                            </div>
+
+
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td style="padding:0 32px 0px 32px;font-size:16px;line-height:1.6;">
+
+                            <!-- Submitted Information -->
+                            <p>For your information, here is a summary of the data you provided:</p>
+
+                            <h3 style="margin-top: 24px; font-size: 16px; font-weight: bold; color: #1e3a8a;">Company
+                                Information</h3>
+                            <ul>
+                                <li>
+                                    Email Address:
+                                    <strong>
+                                        {{Reg.Email}}</strong>
+                                </li>
+                                <li>
+                                    Company Name:
+                                    <strong>
+                                        {{Reg.CompanyName}}</strong>
+                                </li>
+                                <li>
+                                    Country:
+                                    <strong>
+                                        {{Reg.Country}}</strong>
+                                </li>
+                                <li>
+                                    VAT ID:
+                                    <strong>
+                                        {{Reg.VatID}}</strong>
+                                </li>
+                            </ul>
+
+
+                            <p style="font-size:16px;line-height:1.6;">
+                                If any of the above information is incorrect, please contact the
+                                onboarding team as soon as possible.
+                            </p>
+
+                        </td>
+                    </tr>
+
+                    <!-- Closing -->
+                    <tr>
+                        <td style="padding:0 32px 32px 32px;font-size:16px;line-height:1.6;">
+                            <p>
+                                Thank you for choosing DOME Marketplace.
+                            </p>
+
+                            <p>
+                                Best regards,<br>
+                                <strong>The DOME Marketplace Team</strong><br>
+                                <strong><a
+                                        href="mailto:onboarding@dome-marketplace.eu">onboarding@dome-marketplace.eu</a></strong>
+                            </p>
+                            <hr>
+                        </td>
+                    </tr>
+
+
+
+                    <!-- Footer -->
+                    <tr>
+                        <td style="
+                border-top:1px solid #e5e5e5;
+                padding:20px 32px;
+                font-size:12px;
+                color:#666666;
+                line-height:1.5;
+            ">
+                            This is an automated message generated by the DOME Marketplace
+                            onboarding platform. Please do not reply directly to this email
+                            unless instructed otherwise.
+                        </td>
+                    </tr>
+
+                </table>
+
+            </td>
+        </tr>
+    </table>
+
+</body>
+
+</html>

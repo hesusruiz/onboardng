@@ -5,8 +5,10 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/hesusruiz/onboardng/internal/configuration"
@@ -96,6 +98,8 @@ type RegistrationRecord struct {
 	FilesUploaded bool `json:"files_uploaded"`
 	// Status of the second step: 0 = pending, 1 = approved, 2 = rejected
 	Approved int `json:"approved"`
+	// Status of the credential lifecycle (empty string is the initial status)
+	CredentialStatus string `json:"credential_status"`
 }
 
 func (r *RegistrationRecord) String() string {
@@ -111,80 +115,61 @@ type Service struct {
 	runtime configuration.RuntimeEnv
 }
 
-func NewDBService(runtime configuration.RuntimeEnv, path string) (*Service, error) {
-
-	// Create the directory if it does not exist
-	dir := filepath.Dir(path)
-	if err := os.MkdirAll(dir, 0755); err != nil {
-		return nil, errl.Errorf("failed to create data directory: %w", err)
+// OpenSQLite opens a SQLite database with safe concurrency and durability defaults.
+func OpenSQLite(path string) (*sql.DB, error) {
+	if path != ":memory:" && !strings.HasPrefix(path, "file:") {
+		dir := filepath.Dir(path)
+		if err := os.MkdirAll(dir, 0755); err != nil {
+			return nil, errl.Errorf("failed to create data directory: %w", err)
+		}
 	}
 
-	// Open the database
-	dbConn, err := sql.Open("sqlite", path)
+	params := url.Values{}
+	params.Set("_busy_timeout", "5000")
+	params.Set("_journal_mode", "WAL")
+	params.Set("_synchronous", "NORMAL")
+	params.Set("_foreign_keys", "on")
+	params.Set("_txlock", "immediate")
+
+	dsn := path
+	if !strings.HasPrefix(dsn, "file:") {
+		dsn = "file:" + dsn
+	}
+	sep := "?"
+	if strings.Contains(dsn, "?") {
+		sep = "&"
+	}
+	dsn += sep + params.Encode()
+
+	dbConn, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		return nil, errl.Errorf("failed to open database: %w", err)
 	}
 
-	// Create table if not exists
-	// Note: Older DB versions may have 'approved' defined as BOOLEAN.
-	// SQLite affinity treats both as NUMERIC/INTEGER, so it's compatible with values > 1.
-	query := `
-	CREATE TABLE IF NOT EXISTS registrations (
-		registration_id TEXT UNIQUE,
-		email TEXT UNIQUE,
-		first_name TEXT,
-		last_name TEXT,
-		company_name TEXT,
-		country TEXT,
-		vat_id TEXT UNIQUE,
-		street_address TEXT,
-		city TEXT,
-		postal_code TEXT,
-		role TEXT,
-		notified BOOLEAN,
-		issued BOOLEAN,
-		tmf_registered BOOLEAN,
-		created_at DATETIME,
-		updated_at DATETIME,
-		lr_first_name TEXT,
-		lr_last_name TEXT,
-		lr_email TEXT,
-		lr_country TEXT,
-		lr_id_card TEXT,
-		lear_first_name TEXT,
-		lear_last_name TEXT,
-		lear_email TEXT,
-		lear_country TEXT,
-		lear_address TEXT,
-		lear_id_card TEXT,
-		lear_mobile_number TEXT,
-		lear_completed BOOLEAN,
-		files_uploaded BOOLEAN,
-		approved INTEGER
-	);
-	CREATE TABLE IF NOT EXISTS registration_log (
-		registration_id TEXT,
-		email TEXT,
-		vat_id TEXT,
-		type TEXT,
-		message TEXT,
-		created_at DATETIME
-	);
-	CREATE TABLE IF NOT EXISTS registration_files (
-		file_id TEXT UNIQUE,
-		registration_id TEXT,
-		vat_id TEXT,
-		name TEXT,
-		mime_type TEXT,
-		size INTEGER,
-		status TEXT,
-		content BLOB,
-		created_at DATETIME,
-		updated_at DATETIME
-	);`
-	if _, err := dbConn.Exec(query); err != nil {
+	// Serialize in-process writes cleanly via Go's connection pool while WAL and
+	// busy_timeout protect against external processes accessing the database.
+	dbConn.SetMaxOpenConns(1)
+
+	if err := dbConn.Ping(); err != nil {
 		dbConn.Close()
-		return nil, errl.Errorf("failed to create tables: %w", err)
+		return nil, errl.Errorf("failed to ping database: %w", err)
+	}
+
+	return dbConn, nil
+}
+
+func NewDBService(runtime configuration.RuntimeEnv, path string) (*Service, error) {
+
+	// Open the database
+	dbConn, err := OpenSQLite(path)
+	if err != nil {
+		return nil, err
+	}
+
+	// Run schema initialization / migrations
+	if err := runMigrations(dbConn, path); err != nil {
+		dbConn.Close()
+		return nil, errl.Errorf("failed to migrate database: %w", err)
 	}
 
 	return &Service{dbPath: path, conn: dbConn, runtime: runtime}, nil
@@ -196,6 +181,10 @@ func (s *Service) Close() error {
 
 var ErrorAlreadyExists = errors.New("already exists")
 
+type sqlExecer interface {
+	Exec(query string, args ...any) (sql.Result, error)
+}
+
 func (s *Service) SaveRegistration(reg *RegistrationRecord) error {
 	insertQuery := `
 	INSERT INTO registrations (
@@ -204,14 +193,14 @@ func (s *Service) SaveRegistration(reg *RegistrationRecord) error {
 		created_at, updated_at, notified, issued, tmf_registered,
 		lr_first_name, lr_last_name, lr_email, lr_country, lr_id_card,
 		lear_first_name, lear_last_name, lear_email, lear_country, lear_address, lear_id_card, lear_mobile_number,
-		lear_completed, files_uploaded, approved
+		lear_completed, files_uploaded, approved, credential_status
 	) VALUES (
 		:registration_id, :email, :first_name, :last_name, :company_name, :country, :vat_id,
 		:street_address, :city, :postal_code, :role,
 		:created_at, :updated_at, :notified, :issued, :tmf_registered,
 		:lr_first_name, :lr_last_name, :lr_email, :lr_country, :lr_id_card,
 		:lear_first_name, :lear_last_name, :lear_email, :lear_country, :lear_address, :lear_id_card, :lear_mobile_number,
-		:lear_completed, :files_uploaded, :approved
+		:lear_completed, :files_uploaded, :approved, :credential_status
 	)`
 
 	now := time.Now()
@@ -221,35 +210,51 @@ func (s *Service) SaveRegistration(reg *RegistrationRecord) error {
 	reg.Issued = false
 	reg.TMFRegistered = false
 
+	tx, err := s.conn.Begin()
+	if err != nil {
+		return errl.Errorf("failed to begin transaction: %w", err)
+	}
+	defer tx.Rollback()
+
 	// Check if a registration with the same VAT ID already exists
-	oldRegVat, err := s.GetRegistrationByVatID(reg.VatID)
+	var vatRegID string
+	err = tx.QueryRow("SELECT registration_id FROM registrations WHERE vat_id = :vat_id", sql.Named("vat_id", reg.VatID)).Scan(&vatRegID)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return errl.Errorf("failed to search for VAT ID: %w", err)
 	}
+	vatExists := err == nil
 
 	// Check if a registration with the same email already exists
-	oldRegEmail, err := s.GetRegistrationByEmail(reg.Email)
+	var emailRegID string
+	err = tx.QueryRow("SELECT registration_id FROM registrations WHERE email = :email", sql.Named("email", reg.Email)).Scan(&emailRegID)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return errl.Errorf("failed to search for email: %w", err)
 	}
+	emailExists := err == nil
 
-	if oldRegVat != nil && oldRegEmail != nil && oldRegVat.RegistrationID == oldRegEmail.RegistrationID {
+	if vatExists && emailExists && vatRegID == emailRegID {
 		slog.Info("Registration exists with same email and VAT ID, amending", "environment", s.runtime, "vat_id", reg.VatID, "email", reg.Email)
 		// Reuse the existing registration ID
-		reg.RegistrationID = oldRegVat.RegistrationID
-		return s.AmendRegistration(reg)
+		reg.RegistrationID = vatRegID
+		if err := amendRegistration(tx, reg); err != nil {
+			return err
+		}
+		if err := tx.Commit(); err != nil {
+			return errl.Errorf("failed to commit amended registration: %w", err)
+		}
+		return nil
 	}
 
 	// Otherwise, if either exists, it's a conflict since they don't belong to the same record
-	if oldRegVat != nil {
+	if vatExists {
 		return errl.Errorf("%w: company with VAT ID %s already registered with a different email", ErrorAlreadyExists, reg.VatID)
 	}
-	if oldRegEmail != nil {
+	if emailExists {
 		return errl.Errorf("%w: user with email %s already registered with a different VAT ID", ErrorAlreadyExists, reg.Email)
 	}
 
 	// No conflicts, insert as new
-	_, err = s.conn.Exec(insertQuery,
+	_, err = tx.Exec(insertQuery,
 		sql.Named("registration_id", reg.RegistrationID),
 		sql.Named("email", reg.Email),
 		sql.Named("first_name", reg.FirstName),
@@ -281,9 +286,13 @@ func (s *Service) SaveRegistration(reg *RegistrationRecord) error {
 		sql.Named("lear_completed", reg.LEARCompleted),
 		sql.Named("files_uploaded", reg.FilesUploaded),
 		sql.Named("approved", reg.Approved),
+		sql.Named("credential_status", reg.CredentialStatus),
 	)
 	if err != nil {
 		return errl.Errorf("failed to insert registration: %w", err)
+	}
+	if err := tx.Commit(); err != nil {
+		return errl.Errorf("failed to commit registration: %w", err)
 	}
 	return nil
 
@@ -334,6 +343,10 @@ func (s *Service) UpdateApproval(vatID string, approved int) error {
 
 // AmendRegistration updates all fields of an existing registration, except the vat_id, email and registration_id.
 func (s *Service) AmendRegistration(reg *RegistrationRecord) error {
+	return amendRegistration(s.conn, reg)
+}
+
+func amendRegistration(execer sqlExecer, reg *RegistrationRecord) error {
 	reg.UpdatedAt = time.Now()
 	query := `
 	UPDATE registrations SET
@@ -350,7 +363,7 @@ func (s *Service) AmendRegistration(reg *RegistrationRecord) error {
 		issued = :issued,
 		tmf_registered = :tmf_registered
 	WHERE vat_id = :vat_id`
-	_, err := s.conn.Exec(query,
+	_, err := execer.Exec(query,
 		sql.Named("first_name", reg.FirstName),
 		sql.Named("last_name", reg.LastName),
 		sql.Named("company_name", reg.CompanyName),
@@ -371,6 +384,34 @@ func (s *Service) AmendRegistration(reg *RegistrationRecord) error {
 	return nil
 }
 
+const registrationSelectColumns = `
+	registration_id, email, first_name, last_name, company_name, country, vat_id,
+	street_address, city, postal_code, role,
+	created_at, updated_at, notified, issued, tmf_registered,
+	lr_first_name, lr_last_name, lr_email, lr_country, lr_id_card,
+	lear_first_name, lear_last_name, lear_email, lear_country, lear_address, lear_id_card, lear_mobile_number,
+	lear_completed, files_uploaded, approved, credential_status`
+
+type rowScanner interface {
+	Scan(dest ...any) error
+}
+
+func scanRegistration(s rowScanner) (*RegistrationRecord, error) {
+	var reg RegistrationRecord
+	err := s.Scan(
+		&reg.RegistrationID, &reg.Email, &reg.FirstName, &reg.LastName, &reg.CompanyName, &reg.Country, &reg.VatID,
+		&reg.StreetAddress, &reg.City, &reg.PostalCode, &reg.Role,
+		&reg.CreatedAt, &reg.UpdatedAt, &reg.Notified, &reg.Issued, &reg.TMFRegistered,
+		&reg.LRFirstName, &reg.LRLastName, &reg.LREmail, &reg.LRCountry, &reg.LRIdCard,
+		&reg.LEARFirstName, &reg.LEARLastName, &reg.LEAREmail, &reg.LEARCountry, &reg.LEARAddress, &reg.LEARIdCard, &reg.LEARMobileNumber,
+		&reg.LEARCompleted, &reg.FilesUploaded, &reg.Approved, &reg.CredentialStatus,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return &reg, nil
+}
+
 // GetRegistrations retrieves all registrations from the database.
 // It supports pagination through the limit and offset parameters.
 // It returns the selected list of registrations, the total number of records in the database, and an error if any.
@@ -385,14 +426,7 @@ func (s *Service) GetRegistrations(limit, offset int) ([]*RegistrationRecord, in
 		return nil, 0, errl.Errorf("failed to count registrations: %w", err)
 	}
 
-	query := `
-	SELECT 
-		registration_id, email, first_name, last_name, company_name, country, vat_id,
-		street_address, city, postal_code, role,
-		created_at, updated_at, notified, issued, tmf_registered,
-		lr_first_name, lr_last_name, lr_email, lr_country, lr_id_card,
-		lear_first_name, lear_last_name, lear_email, lear_country, lear_address, lear_id_card, lear_mobile_number,
-		lear_completed, files_uploaded, approved
+	query := `SELECT ` + registrationSelectColumns + `
 	FROM registrations
 	ORDER BY created_at DESC
 	LIMIT :limit OFFSET :offset`
@@ -408,19 +442,11 @@ func (s *Service) GetRegistrations(limit, offset int) ([]*RegistrationRecord, in
 
 	var regs []*RegistrationRecord
 	for rows.Next() {
-		var reg RegistrationRecord
-		err := rows.Scan(
-			&reg.RegistrationID, &reg.Email, &reg.FirstName, &reg.LastName, &reg.CompanyName, &reg.Country, &reg.VatID,
-			&reg.StreetAddress, &reg.City, &reg.PostalCode, &reg.Role,
-			&reg.CreatedAt, &reg.UpdatedAt, &reg.Notified, &reg.Issued, &reg.TMFRegistered,
-			&reg.LRFirstName, &reg.LRLastName, &reg.LREmail, &reg.LRCountry, &reg.LRIdCard,
-			&reg.LEARFirstName, &reg.LEARLastName, &reg.LEAREmail, &reg.LEARCountry, &reg.LEARAddress, &reg.LEARIdCard, &reg.LEARMobileNumber,
-			&reg.LEARCompleted, &reg.FilesUploaded, &reg.Approved,
-		)
+		reg, err := scanRegistration(rows)
 		if err != nil {
 			return nil, 0, errl.Errorf("failed to scan registration row: %w", err)
 		}
-		regs = append(regs, &reg)
+		regs = append(regs, reg)
 	}
 
 	if err = rows.Err(); err != nil {
@@ -433,151 +459,76 @@ func (s *Service) GetRegistrations(limit, offset int) ([]*RegistrationRecord, in
 // GetRegistration retrieves a registration by VAT ID and email.
 // It returns the registration if found, and an error if not found or if any other error occurs.
 func (s *Service) GetRegistration(vatID string, email string) (*RegistrationRecord, error) {
-	query := `
-	SELECT 
-		registration_id, email, first_name, last_name, company_name, country, vat_id,
-		street_address, city, postal_code, role,
-		created_at, updated_at, notified, issued, tmf_registered,
-		lr_first_name, lr_last_name, lr_email, lr_country, lr_id_card,
-		lear_first_name, lear_last_name, lear_email, lear_country, lear_address, lear_id_card, lear_mobile_number,
-		lear_completed, files_uploaded, approved
+	query := `SELECT ` + registrationSelectColumns + `
 	FROM registrations
 	WHERE vat_id = :vat_id AND email = :email`
 
-	var reg RegistrationRecord
-	err := s.conn.QueryRow(query,
+	reg, err := scanRegistration(s.conn.QueryRow(query,
 		sql.Named("vat_id", vatID),
 		sql.Named("email", email),
-	).Scan(
-		&reg.RegistrationID, &reg.Email, &reg.FirstName, &reg.LastName, &reg.CompanyName, &reg.Country, &reg.VatID,
-		&reg.StreetAddress, &reg.City, &reg.PostalCode, &reg.Role,
-		&reg.CreatedAt, &reg.UpdatedAt, &reg.Notified, &reg.Issued, &reg.TMFRegistered,
-		&reg.LRFirstName, &reg.LRLastName, &reg.LREmail, &reg.LRCountry, &reg.LRIdCard,
-		&reg.LEARFirstName, &reg.LEARLastName, &reg.LEAREmail, &reg.LEARCountry, &reg.LEARAddress, &reg.LEARIdCard, &reg.LEARMobileNumber,
-		&reg.LEARCompleted, &reg.FilesUploaded, &reg.Approved,
-	)
+	))
 	if err != nil {
 		return nil, errl.Errorf("failed to get registration by VAT ID and email: %w", err)
 	}
-	return &reg, nil
+	return reg, nil
 }
 
 // GetRegistrationByEmailOrVatID returns a registration by email or VAT ID
 // It returns an error if the registration is not found under any of the provided identifiers
 func (s *Service) GetRegistrationByEmailOrVatID(email string, vatID string) (*RegistrationRecord, error) {
-	query := `
-	SELECT 
-		registration_id, email, first_name, last_name, company_name, country, vat_id,
-		street_address, city, postal_code, role,
-		created_at, updated_at, notified, issued, tmf_registered,
-		lr_first_name, lr_last_name, lr_email, lr_country, lr_id_card,
-		lear_first_name, lear_last_name, lear_email, lear_country, lear_address, lear_id_card, lear_mobile_number,
-		lear_completed, files_uploaded, approved
+	query := `SELECT ` + registrationSelectColumns + `
 	FROM registrations
 	WHERE email = :email OR vat_id = :vat_id`
 
-	var reg RegistrationRecord
-	err := s.conn.QueryRow(query,
+	reg, err := scanRegistration(s.conn.QueryRow(query,
 		sql.Named("email", email),
 		sql.Named("vat_id", vatID),
-	).Scan(
-		&reg.RegistrationID, &reg.Email, &reg.FirstName, &reg.LastName, &reg.CompanyName, &reg.Country, &reg.VatID,
-		&reg.StreetAddress, &reg.City, &reg.PostalCode, &reg.Role,
-		&reg.CreatedAt, &reg.UpdatedAt, &reg.Notified, &reg.Issued, &reg.TMFRegistered,
-		&reg.LRFirstName, &reg.LRLastName, &reg.LREmail, &reg.LRCountry, &reg.LRIdCard,
-		&reg.LEARFirstName, &reg.LEARLastName, &reg.LEAREmail, &reg.LEARCountry, &reg.LEARAddress, &reg.LEARIdCard, &reg.LEARMobileNumber,
-		&reg.LEARCompleted, &reg.FilesUploaded, &reg.Approved,
-	)
+	))
 	if err != nil {
 		return nil, errl.Errorf("failed to get registration by email or VAT ID: %w", err)
 	}
-	return &reg, nil
+	return reg, nil
 }
 
 // GetRegistrationByVatID retrieves a registration by VAT ID.
 // It returns the registration if found, and an error if not found or if any other error occurs.
 func (s *Service) GetRegistrationByVatID(vatID string) (*RegistrationRecord, error) {
-	query := `
-	SELECT 
-		registration_id, email, first_name, last_name, company_name, country, vat_id,
-		street_address, city, postal_code, role,
-		created_at, updated_at, notified, issued, tmf_registered,
-		lr_first_name, lr_last_name, lr_email, lr_country, lr_id_card,
-		lear_first_name, lear_last_name, lear_email, lear_country, lear_address, lear_id_card, lear_mobile_number,
-		lear_completed, files_uploaded, approved
+	query := `SELECT ` + registrationSelectColumns + `
 	FROM registrations
 	WHERE vat_id = :vat_id`
 
-	var reg RegistrationRecord
-	err := s.conn.QueryRow(query, sql.Named("vat_id", vatID)).Scan(
-		&reg.RegistrationID, &reg.Email, &reg.FirstName, &reg.LastName, &reg.CompanyName, &reg.Country, &reg.VatID,
-		&reg.StreetAddress, &reg.City, &reg.PostalCode, &reg.Role,
-		&reg.CreatedAt, &reg.UpdatedAt, &reg.Notified, &reg.Issued, &reg.TMFRegistered,
-		&reg.LRFirstName, &reg.LRLastName, &reg.LREmail, &reg.LRCountry, &reg.LRIdCard,
-		&reg.LEARFirstName, &reg.LEARLastName, &reg.LEAREmail, &reg.LEARCountry, &reg.LEARAddress, &reg.LEARIdCard, &reg.LEARMobileNumber,
-		&reg.LEARCompleted, &reg.FilesUploaded, &reg.Approved,
-	)
+	reg, err := scanRegistration(s.conn.QueryRow(query, sql.Named("vat_id", vatID)))
 	if err != nil {
 		return nil, errl.Errorf("failed to get registration by VAT ID: %w", err)
 	}
-	return &reg, nil
+	return reg, nil
 }
 
 // GetRegistrationByEmail retrieves a registration by email.
 // It returns the registration if found, and an error if not found or if any other error occurs.
 func (s *Service) GetRegistrationByEmail(email string) (*RegistrationRecord, error) {
-	query := `
-	SELECT 
-		registration_id, email, first_name, last_name, company_name, country, vat_id,
-		street_address, city, postal_code, role,
-		created_at, updated_at, notified, issued, tmf_registered,
-		lr_first_name, lr_last_name, lr_email, lr_country, lr_id_card,
-		lear_first_name, lear_last_name, lear_email, lear_country, lear_address, lear_id_card, lear_mobile_number,
-		lear_completed, files_uploaded, approved
+	query := `SELECT ` + registrationSelectColumns + `
 	FROM registrations
 	WHERE email = :email`
 
-	var reg RegistrationRecord
-	err := s.conn.QueryRow(query, sql.Named("email", email)).Scan(
-		&reg.RegistrationID, &reg.Email, &reg.FirstName, &reg.LastName, &reg.CompanyName, &reg.Country, &reg.VatID,
-		&reg.StreetAddress, &reg.City, &reg.PostalCode, &reg.Role,
-		&reg.CreatedAt, &reg.UpdatedAt, &reg.Notified, &reg.Issued, &reg.TMFRegistered,
-		&reg.LRFirstName, &reg.LRLastName, &reg.LREmail, &reg.LRCountry, &reg.LRIdCard,
-		&reg.LEARFirstName, &reg.LEARLastName, &reg.LEAREmail, &reg.LEARCountry, &reg.LEARAddress, &reg.LEARIdCard, &reg.LEARMobileNumber,
-		&reg.LEARCompleted, &reg.FilesUploaded, &reg.Approved,
-	)
+	reg, err := scanRegistration(s.conn.QueryRow(query, sql.Named("email", email)))
 	if err != nil {
 		return nil, errl.Errorf("failed to get registration by email: %w", err)
 	}
-	return &reg, nil
+	return reg, nil
 }
 
 // GetRegistrationByID returns a registration by its registration ID
 func (s *Service) GetRegistrationByID(registrationID string) (*RegistrationRecord, error) {
-	query := `
-	SELECT 
-		registration_id, email, first_name, last_name, company_name, country, vat_id,
-		street_address, city, postal_code,
-		created_at, updated_at, notified, issued, tmf_registered,
-		lr_first_name, lr_last_name, lr_email, lr_country, lr_id_card,
-		lear_first_name, lear_last_name, lear_email, lear_country, lear_address, lear_id_card, lear_mobile_number,
-		lear_completed, files_uploaded, approved
+	query := `SELECT ` + registrationSelectColumns + `
 	FROM registrations
 	WHERE registration_id = :registration_id`
 
-	var reg RegistrationRecord
-	err := s.conn.QueryRow(query, sql.Named("registration_id", registrationID)).Scan(
-		&reg.RegistrationID, &reg.Email, &reg.FirstName, &reg.LastName, &reg.CompanyName, &reg.Country, &reg.VatID,
-		&reg.StreetAddress, &reg.City, &reg.PostalCode,
-		&reg.CreatedAt, &reg.UpdatedAt, &reg.Notified, &reg.Issued, &reg.TMFRegistered,
-		&reg.LRFirstName, &reg.LRLastName, &reg.LREmail, &reg.LRCountry, &reg.LRIdCard,
-		&reg.LEARFirstName, &reg.LEARLastName, &reg.LEAREmail, &reg.LEARCountry, &reg.LEARAddress, &reg.LEARIdCard, &reg.LEARMobileNumber,
-		&reg.LEARCompleted, &reg.FilesUploaded, &reg.Approved,
-	)
+	reg, err := scanRegistration(s.conn.QueryRow(query, sql.Named("registration_id", registrationID)))
 	if err != nil {
 		return nil, errl.Errorf("failed to get registration by ID: %w", err)
 	}
-	return &reg, nil
+	return reg, nil
 }
 
 // UpdateRepresentativesByVatID updates the LR and LEAR fields of a registration by VAT ID.

@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DOME Marketplace Onboarding</title>
+</head>
+
+<body style="margin:0;padding:0;background-color:#f5f5f5;font-family:Arial,Helvetica,sans-serif;color:#333333;">
+
+    <!-- Outer wrapper -->
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+        style="background-color:#f5f5f5;">
+        <tr>
+            <td align="center" style="padding:24px 12px;">
+
+                <!-- Main container -->
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+                    style="max-width:600px;background-color:#ffffff;">
+
+                    <!-- TEST WARNING -->
+                    <!-- Test Environment Warning -->
+                    {%if not Runtime.IsProduction%}
+                    <tr>
+                        <td style="
+                            background-color:#bd591a;
+                            color:#ffffff;
+                            text-align:center;
+                            padding:12px;
+                            font-size:14px;
+                            font-weight:bold;
+                        ">
+                            TEST ENVIRONMENT: {{Runtime}} - THIS EMAIL WAS GENERATED FOR TESTING PURPOSES ONLY.
+                            PLEASE DISREGARD THIS MESSAGE UNLESS YOU ARE PARTICIPATING IN ONBOARDING VALIDATION.
+                        </td>
+                    </tr>
+                    {%endif%}
+
+                    <!-- Logo -->
+                    <tr>
+                        <td style="padding:32px 24px 16px 24px;">
+                            <img src="/myassets/logos/DOME_logo_on_white.png" alt="DOME Marketplace" width="160"
+                                style="display:block;border:0;">
+                        </td>
+                    </tr>
+
+                    <!-- Introduction -->
+                    <tr>
+                        <td style="padding:0 32px 24px 32px;font-size:16px;line-height:1.6;">
+                            <p style="margin-top:0;">
+                                Hi <strong>{{Reg.FirstName}} {{Reg.LastName}}</strong>,
+                            </p>
+
+                            <p>
+                                Thanks for completing your registration to DOME Marketplace!
+                            </p>
+                        </td>
+                    </tr>
+
+                    <!-- Required Action -->
+                    <tr>
+                        <td style="padding:0 32px 24px 32px;">
+                            <div style="
+                  border-left:4px solid #0b6efd;
+                  padding-left:16px;
+                  font-size:16px;
+                  line-height:1.6;
+              ">
+                                <p style="margin-top:0;">
+                                    <strong>Required Action</strong>
+                                </p>
+
+                                <p>Please email your <strong>Account Administrator Appointment Form</strong>, signed by
+                                    your Legal
+                                    Representative and Account
+                                    Administrator, to <strong><a
+                                            href="mailto:onboarding@dome-marketplace.eu">onboarding@dome-marketplace.eu</a></strong>.
+                                </p>
+
+                                <p>If your Legal Representative hasn't signed with a qualified eIDAS certificate
+                                    confirming their authority,
+                                    please
+                                    also send:</p>
+
+                                <ul>
+                                    <li><strong>Certificate of Incorporation or equivalent company registration
+                                            document</strong>, showing your
+                                        organisation's full legal
+                                        name, date of incorporation and registered office address, and reflecting its
+                                        current details. It should
+                                        not
+                                        be
+                                        older than 3 months.</li>
+                                    <li><strong>Power of Attorney or equivalent proof of representation - only if
+                                            needed</strong>. This is
+                                        required
+                                        only if the
+                                        company
+                                        registration document does not confirm the Legal Representative's authority.
+                                    </li>
+                                    <li><strong>English translation - only if needed</strong>. For supporting documents
+                                        issued in another
+                                        language,
+                                        include an English
+                                        translation alongside the originals.</li>
+                                </ul>
+
+
+                            </div>
+                        </td>
+                    </tr>
+
+                    <!-- What Happens Next -->
+                    <tr>
+                        <td style="padding:0 32px 24px 32px;">
+
+                            <h2 style="
+                  font-size:20px;
+                  margin:0 0 16px 0;
+                  color:#333333;
+              ">
+                                What Happens Next?
+                            </h2>
+
+                            <div style="font-size:16px;line-height:1.6;">
+                                <ol style="margin-top:0;padding-left:20px;">
+                                    <li>Our onboarding team will review your submission and supporting documents.</li>
+                                    <li>If anything is missing or requires clarification, we will contact you.</li>
+                                    <li>We will notify you by email once verification is complete and your organisation
+                                        can publish its services
+                                        on DOME Marketplace.</li>
+                                </ol>
+                            </div>
+                        </td>
+                    </tr>
+
+                    <!-- Closing -->
+                    <tr>
+                        <td style="padding:0 32px 32px 32px;font-size:16px;line-height:1.6;">
+                            <p>
+                                Thank you for choosing DOME Marketplace.
+                            </p>
+
+                            <p>
+                                Best regards,<br>
+                                <strong>The DOME Marketplace Team</strong>
+                            </p>
+                            <hr>
+                        </td>
+                    </tr>
+
+
+                    <!-- Submitted Information -->
+                    <tr>
+                        <td style="padding:0 32px 24px 32px;">
+
+                            <p>For your information, here is a summary of the data you provided:</p>
+
+                            <!-- Summary Tables -->
+                            <h3 style="margin-top: 24px; font-size: 16px; font-weight: bold; color: #1e3a8a;">Company
+                                Information</h3>
+                            <ul>
+                                <li>
+                                    Email Address:
+                                    <strong>
+                                        {{Reg.Email}}</strong>
+                                </li>
+                                <li>
+                                    Company Name:
+                                    <strong>
+                                        {{Reg.CompanyName}}</strong>
+                                </li>
+                                <li>
+                                    Country:
+                                    <strong>
+                                        {{Reg.Country}}</strong>
+                                </li>
+                                <li>
+                                    VAT ID:
+                                    <strong>
+                                        {{Reg.VatID}}</strong>
+                                </li>
+                            </ul>
+
+                            <h3 style="margin-top: 24px; font-size: 16px; font-weight: bold; color: #1e3a8a;">Legal
+                                Representative</h3>
+                            <ul>
+                                <li>
+                                    First Name:
+                                    <strong>
+                                        {{Reg.LRFirstName}}
+                                    </strong>
+                                </li>
+                                <li>
+                                    Last Name:
+                                    <strong>
+                                        {{Reg.LRLastName}}
+                                    </strong>
+                                </li>
+                                <li>
+                                    Email Address:
+                                    <strong>
+                                        {{Reg.LREmail}}</strong>
+                                </li>
+                                <li>
+                                    Country:
+                                    <strong>
+                                        {{Reg.LRCountry}}</strong>
+                                </li>
+                                <li>
+                                    ID Card:
+                                    <strong>
+                                        {{Reg.LRIdCard}}</strong>
+                                </li>
+                            </ul>
+
+                            <h3 style="margin-top: 24px; font-size: 16px; font-weight: bold; color: #1e3a8a;">Account
+                                Administrator</h3>
+                            <ul>
+                                <li>
+                                    First Name:
+                                    <strong>
+                                        {{Reg.LEARFirstName}}
+                                    </strong>
+                                </li>
+                                <li>
+                                    Last Name:
+                                    <strong>
+                                        {{Reg.LEARLastName}}
+                                    </strong>
+                                </li>
+                                <li>
+                                    Email Address:
+                                    <strong>
+                                        {{Reg.LEAREmail}}</strong>
+                                </li>
+                                <li>
+                                    Country:
+                                    <strong>
+                                        {{Reg.LEARCountry}}</strong>
+                                </li>
+                                <li>
+                                    Address:
+                                    <strong>
+                                        {{Reg.LEARAddress}}</strong>
+                                </li>
+                                <li>
+                                    ID Card:
+                                    <strong>
+                                        {{Reg.LEARIdCard}}</strong>
+                                </li>
+                                <li>
+                                    Mobile Number:
+                                    <strong>
+                                        {{Reg.LEARMobileNumber}}</strong>
+                                </li>
+                            </ul>
+
+
+
+
+                            <p style="font-size:16px;line-height:1.6;">
+                                If any of the above information is incorrect, please contact the
+                                onboarding team as soon as possible.
+                            </p>
+                        </td>
+                    </tr>
+
+                    <!-- Footer -->
+                    <tr>
+                        <td style="
+                border-top:1px solid #e5e5e5;
+                padding:20px 32px;
+                font-size:12px;
+                color:#666666;
+                line-height:1.5;
+            ">
+                            This is an automated message generated by the DOME Marketplace
+                            onboarding platform. Please do not reply directly to this email
+                            unless instructed otherwise.
+                        </td>
+                    </tr>
+
+                </table>
+
+            </td>
+        </tr>
+    </table>
+
+</body>
+
+</html>
