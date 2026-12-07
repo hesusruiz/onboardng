@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -12,8 +13,10 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"time"
 
 	"filippo.io/age"
@@ -314,7 +317,9 @@ func serve(cfg configuration.EnvConfig, envFlag string, port string, watchFlag b
 	maintenanceService.AddTask("Database Maintenance", maintenance.Schedule{Hour: 3, Minute: 0}, dbService.RunMaintenance)
 
 	// Run the database maintenance once at startup
-	dbService.RunMaintenance(context.Background())
+	if err := dbService.RunMaintenance(context.Background()); err != nil {
+		slog.Error("Startup database maintenance failed", "error", errl.Error(err))
+	}
 
 	// Schedule reminders for Sellers that do not complete the second step of the onboarding process
 	maintenanceService.AddTask("Send Reminder Emails", maintenance.Schedule{Weekdays: []time.Weekday{time.Monday}, Hour: 8, Minute: 0}, srv.RemindSellers)
@@ -327,12 +332,40 @@ func serve(cfg configuration.EnvConfig, envFlag string, port string, watchFlag b
 		go startWatcher(cfg)
 	}
 
-	// Start Server
-	slog.Info("Server running", "env", envFlag, "dir", cfg.DestDir, "url", cfg.AppURL)
-	if err := http.ListenAndServe(":"+port, srv.Handler); err != nil {
-		newerr := errl.Error(err)
-		slog.Error("Server failed", "error", newerr)
-		return newerr
+	// Start Server with graceful shutdown on SIGINT/SIGTERM so deferred dbService.Close() runs cleanly
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	httpServer := &http.Server{
+		Addr:    ":" + port,
+		Handler: srv.Handler,
+	}
+
+	errCh := make(chan error, 1)
+	go func() {
+		slog.Info("Server running", "env", envFlag, "dir", cfg.DestDir, "url", cfg.AppURL)
+		if err := httpServer.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			errCh <- err
+		}
+		close(errCh)
+	}()
+
+	select {
+	case err := <-errCh:
+		if err != nil {
+			newerr := errl.Error(err)
+			slog.Error("Server failed", "error", newerr)
+			return newerr
+		}
+	case <-ctx.Done():
+		slog.Info("Shutting down server gracefully")
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if err := httpServer.Shutdown(shutdownCtx); err != nil {
+			newerr := errl.Error(err)
+			slog.Error("Server forced to shutdown", "error", newerr)
+			return newerr
+		}
 	}
 
 	return nil

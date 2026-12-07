@@ -96,14 +96,15 @@ func main() {
 
 	http.HandleFunc("/views/", func(w http.ResponseWriter, r *http.Request) {
 		html := `
+		<p><a href="/views/index">index</a></p>
 		<p><a href="/admin/organizations">organizations</a></p>
 		<p><a href="/admin/registrations">registrations</a></p>
 		<p><a href="/views/qrcode">qrcode</a></p>
-		<p><a href="/mail/first_phase">mail first phase</a></p>
-		<p><a href="/views/index">index</a></p>
-		<p><a href="/mail/reminder">mail reminder</a></p>
-		<p><a href="/mail/second_phase">mail second phase</a></p>
-		<p><a href="/mail/check_issuer_error">mail check_issuer_error</a></p>
+		<p><a href="/mail/provider_first_phase">mail provider first phase</a></p>
+		<p><a href="/mail/provider_second_phase">mail provider second phase</a></p>
+		<p><a href="/mail/customer_first_phase">mail customer first phase</a></p>
+		<p><a href="/mail/provider_first_phase_reminder">mail provider first phase reminder</a></p>
+		<p><a href="/mail/check_issuer_error">mail check issuer error</a></p>
 		<p><a href="/mail/verification">mail verification</a></p>
 		<p><a href="/mail/test">mail test</a></p>
 		<p><a href="/mail/issuer_error">mail issuer_error</a></p>
@@ -235,8 +236,8 @@ func main() {
 		w.Write([]byte(html))
 	})
 
-	http.HandleFunc("/mail/first_phase", func(w http.ResponseWriter, r *http.Request) {
-		html, err := mailViews.RenderEmailFirstPhaseView(
+	http.HandleFunc("/mail/provider_first_phase", func(w http.ResponseWriter, r *http.Request) {
+		html, err := mailViews.RenderProviderFirstPhase(
 			configuration.RuntimeEnv("dev"),
 			[]string{"onboard@example.com"},
 			&regs[0])
@@ -250,8 +251,38 @@ func main() {
 		w.Write([]byte(html))
 	})
 
-	http.HandleFunc("/mail/second_phase", func(w http.ResponseWriter, r *http.Request) {
-		html, err := mailViews.RenderEmailSecondPhaseView(
+	http.HandleFunc("/mail/provider_second_phase", func(w http.ResponseWriter, r *http.Request) {
+		html, err := mailViews.RenderProviderSecondPhase(
+			configuration.RuntimeEnv("dev"),
+			[]string{"onboard@example.com"},
+			&regs[0])
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte(html))
+	})
+
+	http.HandleFunc("/mail/provider_first_phase_reminder", func(w http.ResponseWriter, r *http.Request) {
+		html, err := mailViews.RenderProviderFirstPhaseReminder(
+			configuration.RuntimeEnv("dev"),
+			[]string{"onboard@example.com"},
+			&regs[0])
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte(html))
+	})
+
+	http.HandleFunc("/mail/customer_first_phase", func(w http.ResponseWriter, r *http.Request) {
+		html, err := mailViews.RenderCustomerFirstPhase(
 			configuration.RuntimeEnv("dev"),
 			[]string{"onboard@example.com"},
 			&regs[0])
@@ -297,7 +328,7 @@ func main() {
 	})
 
 	http.HandleFunc("/mail/reminder", func(w http.ResponseWriter, r *http.Request) {
-		html, err := mailViews.RenderReminderEmailView(
+		html, err := mailViews.RenderProviderFirstPhaseReminder(
 			configuration.RuntimeEnv("dev"),
 			[]string{"onboard@example.com"},
 			&regs[0])

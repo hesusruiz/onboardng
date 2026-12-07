@@ -55,7 +55,7 @@ func loadSet(subapp string, embeddedFS embed.FS, debug bool) (*pongo2.TemplateSe
 	return set, nil
 }
 
-func (v *MailViews) RenderEmailFirstPhaseView(runtime configuration.RuntimeEnv, onboardTeamEmail []string, reg *db.RegistrationRecord) (string, error) {
+func (v *MailViews) RenderProviderFirstPhase(runtime configuration.RuntimeEnv, onboardTeamEmail []string, reg *db.RegistrationRecord) (string, error) {
 
 	ctx := pongo2.Context{
 		"Runtime":          runtime,
@@ -63,10 +63,10 @@ func (v *MailViews) RenderEmailFirstPhaseView(runtime configuration.RuntimeEnv, 
 		"Reg":              reg,
 	}
 
-	return executeTemplate(v.Set, "email_first_phase.html.j2", ctx)
+	return executeTemplate(v.Set, "provider_first_phase.html.j2", ctx)
 }
 
-func (v *MailViews) RenderEmailSecondPhaseView(runtime configuration.RuntimeEnv, onboardTeamEmail []string, reg *db.RegistrationRecord) (string, error) {
+func (v *MailViews) RenderCustomerFirstPhase(runtime configuration.RuntimeEnv, onboardTeamEmail []string, reg *db.RegistrationRecord) (string, error) {
 
 	ctx := pongo2.Context{
 		"Runtime":          runtime,
@@ -74,10 +74,10 @@ func (v *MailViews) RenderEmailSecondPhaseView(runtime configuration.RuntimeEnv,
 		"Reg":              reg,
 	}
 
-	return executeTemplate(v.Set, "email_second_phase.html.j2", ctx)
+	return executeTemplate(v.Set, "customer_first_phase.html.j2", ctx)
 }
 
-func (v *MailViews) RenderReminderEmailView(runtime configuration.RuntimeEnv, onboardTeamEmail []string, reg *db.RegistrationRecord) (string, error) {
+func (v *MailViews) RenderProviderSecondPhase(runtime configuration.RuntimeEnv, onboardTeamEmail []string, reg *db.RegistrationRecord) (string, error) {
 
 	ctx := pongo2.Context{
 		"Runtime":          runtime,
@@ -85,7 +85,29 @@ func (v *MailViews) RenderReminderEmailView(runtime configuration.RuntimeEnv, on
 		"Reg":              reg,
 	}
 
-	return executeTemplate(v.Set, "email_reminder.html.j2", ctx)
+	return executeTemplate(v.Set, "provider_second_phase.html.j2", ctx)
+}
+
+func (v *MailViews) RenderProviderFirstPhaseReminder(runtime configuration.RuntimeEnv, onboardTeamEmail []string, reg *db.RegistrationRecord) (string, error) {
+
+	ctx := pongo2.Context{
+		"Runtime":          runtime,
+		"OnboardTeamEmail": getOnboardTeamEmail(onboardTeamEmail),
+		"Reg":              reg,
+	}
+
+	return executeTemplate(v.Set, "provider_first_phase_reminder.html.j2", ctx)
+}
+
+func (v *MailViews) RenderProviderSecondPhaseReminder(runtime configuration.RuntimeEnv, onboardTeamEmail []string, reg *db.RegistrationRecord) (string, error) {
+
+	ctx := pongo2.Context{
+		"Runtime":          runtime,
+		"OnboardTeamEmail": getOnboardTeamEmail(onboardTeamEmail),
+		"Reg":              reg,
+	}
+
+	return executeTemplate(v.Set, "provider_second_phase_reminder.html.j2", ctx)
 }
 
 func (v *MailViews) RenderVerificationCodeEmailView(runtime configuration.RuntimeEnv, onboardTeamEmail []string, code string) (string, error) {

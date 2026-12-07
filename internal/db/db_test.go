@@ -1,16 +1,16 @@
 package db
 
 import (
-	"os"
+	"fmt"
+	"path/filepath"
+	"sync"
 	"testing"
 
 	"github.com/hesusruiz/onboardng/internal/configuration"
 )
 
 func TestRegistrationConstraints(t *testing.T) {
-	dbPath := "data/onboarding_test.db"
-	os.Remove(dbPath) // Start fresh
-	defer os.Remove(dbPath)
+	dbPath := filepath.Join(t.TempDir(), "onboarding_test.db")
 
 	// --- PRODUCTION ENVIRONMENT TESTS ---
 	t.Log("Testing Production strict constraints")
@@ -109,9 +109,7 @@ func TestRegistrationConstraints(t *testing.T) {
 }
 
 func TestRegistrationLogs(t *testing.T) {
-	dbPath := "data/onboarding_logs_test.db"
-	os.Remove(dbPath) // Start fresh
-	defer os.Remove(dbPath)
+	dbPath := filepath.Join(t.TempDir(), "onboarding_logs_test.db")
 
 	svc, err := NewDBService(configuration.Development, dbPath)
 	if err != nil {
@@ -136,9 +134,7 @@ func TestRegistrationLogs(t *testing.T) {
 }
 
 func TestRegistrationStatusFields(t *testing.T) {
-	dbPath := "data/onboarding_status_test.db"
-	os.Remove(dbPath) // Start fresh
-	defer os.Remove(dbPath)
+	dbPath := filepath.Join(t.TempDir(), "onboarding_status_test.db")
 
 	svc, err := NewDBService(configuration.Development, dbPath)
 	if err != nil {
@@ -187,9 +183,7 @@ func TestRegistrationStatusFields(t *testing.T) {
 }
 
 func TestRegistrationFiles(t *testing.T) {
-	dbPath := "data/onboarding_files_test.db"
-	os.Remove(dbPath) // Start fresh
-	defer os.Remove(dbPath)
+	dbPath := filepath.Join(t.TempDir(), "onboarding_files_test.db")
 
 	svc, err := NewDBService(configuration.Development, dbPath)
 	if err != nil {
@@ -262,5 +256,163 @@ func TestRegistrationFiles(t *testing.T) {
 	}
 	if len(filesDeleted) != 1 {
 		t.Errorf("expected 1 file remaining after deletion, got %d", len(filesDeleted))
+	}
+}
+
+func TestOpenSQLitePragmas(t *testing.T) {
+	dbPath := filepath.Join(t.TempDir(), "pragmas_test.db")
+
+	conn, err := OpenSQLite(dbPath)
+	if err != nil {
+		t.Fatalf("OpenSQLite failed: %v", err)
+	}
+	defer conn.Close()
+
+	if got := conn.Stats().MaxOpenConnections; got != 1 {
+		t.Errorf("expected MaxOpenConnections=1, got %d", got)
+	}
+
+	var journalMode string
+	if err := conn.QueryRow("PRAGMA journal_mode").Scan(&journalMode); err != nil {
+		t.Fatalf("failed to query journal_mode: %v", err)
+	}
+	if journalMode != "wal" {
+		t.Errorf("expected journal_mode=wal, got %q", journalMode)
+	}
+
+	var busyTimeout int
+	if err := conn.QueryRow("PRAGMA busy_timeout").Scan(&busyTimeout); err != nil {
+		t.Fatalf("failed to query busy_timeout: %v", err)
+	}
+	if busyTimeout != 5000 {
+		t.Errorf("expected busy_timeout=5000, got %d", busyTimeout)
+	}
+
+	var synchronous int
+	if err := conn.QueryRow("PRAGMA synchronous").Scan(&synchronous); err != nil {
+		t.Fatalf("failed to query synchronous: %v", err)
+	}
+	if synchronous != 1 {
+		t.Errorf("expected synchronous=1 (NORMAL), got %d", synchronous)
+	}
+
+	var foreignKeys int
+	if err := conn.QueryRow("PRAGMA foreign_keys").Scan(&foreignKeys); err != nil {
+		t.Fatalf("failed to query foreign_keys: %v", err)
+	}
+	if foreignKeys != 1 {
+		t.Errorf("expected foreign_keys=1, got %d", foreignKeys)
+	}
+}
+
+func TestConcurrentSaveRegistration(t *testing.T) {
+	dbPath := filepath.Join(t.TempDir(), "concurrent_test.db")
+
+	svc, err := NewDBService(configuration.Development, dbPath)
+	if err != nil {
+		t.Fatalf("failed to create service: %v", err)
+	}
+	defer svc.Close()
+
+	const distinctCount = 10
+	const duplicateWorkers = 10
+
+	var wg sync.WaitGroup
+	errs := make(chan error, distinctCount+duplicateWorkers)
+
+	// Concurrent distinct registrations
+	for i := 0; i < distinctCount; i++ {
+		wg.Add(1)
+		go func(idx int) {
+			defer wg.Done()
+			reg := &RegistrationRecord{
+				RegistrationID: fmt.Sprintf("reg-distinct-%d", idx),
+				Email:          fmt.Sprintf("user-%d@example.com", idx),
+				VatID:          fmt.Sprintf("VAT-DISTINCT-%d", idx),
+				CompanyName:    fmt.Sprintf("Company %d", idx),
+			}
+			if err := svc.SaveRegistration(reg); err != nil {
+				errs <- fmt.Errorf("distinct %d: %w", idx, err)
+			}
+		}(i)
+	}
+
+	// Concurrent duplicate/amend registrations for the same VAT ID and email
+	for i := 0; i < duplicateWorkers; i++ {
+		wg.Add(1)
+		go func(idx int) {
+			defer wg.Done()
+			reg := &RegistrationRecord{
+				RegistrationID: fmt.Sprintf("reg-shared-%d", idx),
+				Email:          "shared@example.com",
+				VatID:          "VAT-SHARED",
+				CompanyName:    "Shared Company",
+			}
+			if err := svc.SaveRegistration(reg); err != nil {
+				errs <- fmt.Errorf("shared %d: %w", idx, err)
+			}
+		}(i)
+	}
+
+	wg.Wait()
+	close(errs)
+
+	for err := range errs {
+		t.Errorf("unexpected concurrent SaveRegistration error: %v", err)
+	}
+
+	_, total, err := svc.GetRegistrations(100, 0)
+	if err != nil {
+		t.Fatalf("GetRegistrations failed: %v", err)
+	}
+	expectedTotal := distinctCount + 1
+	if total != expectedTotal {
+		t.Errorf("expected %d total registrations, got %d", expectedTotal, total)
+	}
+}
+
+func TestGetRegistrationByIDReturnsAllFields(t *testing.T) {
+	dbPath := filepath.Join(t.TempDir(), "get_by_id_test.db")
+
+	svc, err := NewDBService(configuration.Development, dbPath)
+	if err != nil {
+		t.Fatalf("failed to create service: %v", err)
+	}
+	defer svc.Close()
+
+	reg := &RegistrationRecord{
+		RegistrationID: "reg-id-001",
+		Email:          "seller@example.com",
+		FirstName:      "Alice",
+		LastName:       "Smith",
+		CompanyName:    "Seller Corp",
+		Country:        "ES",
+		VatID:          "ESB12345678",
+		StreetAddress:  "Main St 1",
+		City:           "Madrid",
+		PostalCode:     "28001",
+		Role:           "Seller",
+	}
+	if err := svc.SaveRegistration(reg); err != nil {
+		t.Fatalf("SaveRegistration failed: %v", err)
+	}
+
+	gotByID, err := svc.GetRegistrationByID("reg-id-001")
+	if err != nil {
+		t.Fatalf("GetRegistrationByID failed: %v", err)
+	}
+	if gotByID.Role != "Seller" {
+		t.Errorf("expected Role='Seller', got %q", gotByID.Role)
+	}
+	if gotByID.CredentialStatus != "" {
+		t.Errorf("expected CredentialStatus='', got %q", gotByID.CredentialStatus)
+	}
+
+	gotByVAT, err := svc.GetRegistrationByVatID("ESB12345678")
+	if err != nil {
+		t.Fatalf("GetRegistrationByVatID failed: %v", err)
+	}
+	if gotByVAT.Role != "Seller" || gotByVAT.CredentialStatus != "" {
+		t.Errorf("unexpected fields from GetRegistrationByVatID: Role=%q CredentialStatus=%q", gotByVAT.Role, gotByVAT.CredentialStatus)
 	}
 }

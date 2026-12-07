@@ -10,9 +10,9 @@ import (
 	"sync"
 	"time"
 
+	"github.com/hesusruiz/onboardng/internal/db"
 	"github.com/hesusruiz/utils/errl"
 	"github.com/hesusruiz/utils/htc"
-	_ "modernc.org/sqlite"
 )
 
 const (
@@ -83,7 +83,7 @@ func NewService(dbPath string) (*Service, error) {
 		return nil, fmt.Errorf("creating htc client: %w", err)
 	}
 
-	dbConn, err := sql.Open("sqlite", dbPath)
+	dbConn, err := db.OpenSQLite(dbPath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to open VIES cache database: %w", err)
 	}

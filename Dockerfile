@@ -1,9 +1,4 @@
-# -------------------------------------------------------------------------
-# STAGE 1: the Alpine sqlite3_rsync
-# -------------------------------------------------------------------------
-FROM hesusruiz/sqlite3-rsync-alpine:3.51.2 AS sqlite3_rsync
-
-# Stage 2: Build the OnboardNG binary
+# Stage 1: Build the OnboardNG binary
 FROM golang:1.27.3-alpine AS onboardngbuilder
 
 # Install build tools for CGO and sqlite tools
@@ -43,8 +38,6 @@ ARG ONBOARDFRONT_VERSION=v1.0.3
 RUN mkdir -p /dist && \
     curl -fsSL "https://github.com/DOME-Marketplace/onboardfront/releases/download/${ONBOARDFRONT_VERSION}/dist.tar.gz" | \
     tar -xz -C /dist
-
-COPY --from=sqlite3_rsync --chmod=755 /usr/local/bin/sqlite3_rsync /usr/local/bin/sqlite3_rsync
 
 HEALTHCHECK \
     --interval=60s \
