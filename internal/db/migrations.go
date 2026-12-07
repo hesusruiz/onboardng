@@ -91,7 +91,7 @@ func createRegistrationsTable(tx *sql.Tx) error {
 		lear_mobile_number TEXT,
 		lear_completed BOOLEAN,
 		files_uploaded BOOLEAN,
-		approved INTEGER,
+		approved INTEGER
 	);`
 	if _, err := tx.Exec(query); err != nil {
 		return errl.Errorf("failed to create registrations table: %w", err)
