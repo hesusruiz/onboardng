@@ -48,13 +48,23 @@ type migration struct {
 var migrations = []migration{
 	{
 		version:     2,
-		description: "testing that migrations system works",
+		description: "add credential_status column to registrations",
 		up:          migrateToV2,
 	},
 }
 
 func migrateToV2(tx *sql.Tx) error {
 	slog.Info("Testing migrations OK")
+	exists, err := hasColumn(tx, "registrations", "credential_status")
+	if err != nil {
+		return err
+	}
+	if exists {
+		return nil
+	}
+	if _, err := tx.Exec(`ALTER TABLE registrations ADD COLUMN credential_status TEXT NOT NULL DEFAULT ''`); err != nil {
+		return errl.Errorf("failed to add credential_status column: %w", err)
+	}
 	return nil
 }
 
@@ -91,7 +101,8 @@ func createRegistrationsTable(tx *sql.Tx) error {
 		lear_mobile_number TEXT,
 		lear_completed BOOLEAN,
 		files_uploaded BOOLEAN,
-		approved INTEGER
+		approved INTEGER,
+		credential_status TEXT NOT NULL DEFAULT ''
 	);`
 	if _, err := tx.Exec(query); err != nil {
 		return errl.Errorf("failed to create registrations table: %w", err)
