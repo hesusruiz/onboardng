@@ -32,7 +32,7 @@ type MailServiceProvider interface {
 	SendVerificationCodeEmail(email string, code string) error
 	SendTestEmail() error
 	SendFirstPhaseEmail(reg *db.RegistrationRecord) error
-	SendSecondPhaseEmail(reg *db.RegistrationRecord) error
+	SendSecondPhaseEmail(reg *db.RegistrationRecord, pdf []byte) error
 	SendIssuerErrorEmail(reg *db.RegistrationRecord, payload string, errorMsg string) error
 	SendCheckIssuerErrorEmail(payload string, errorMsg string) error
 	SendReminderEmail(reg *db.RegistrationRecord) error

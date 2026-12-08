@@ -2,8 +2,14 @@ package mail
 
 import (
 	"bufio"
+	"bytes"
+	"encoding/base64"
 	"fmt"
+	"io"
+	"mime"
+	"mime/multipart"
 	"net"
+	netmail "net/mail"
 	"net/textproto"
 	"os"
 	"strings"
@@ -204,8 +210,6 @@ func TestSendFirstPhaseEmail(t *testing.T) {
 	}
 }
 
-
-
 func TestSendEmailNew(t *testing.T) {
 	// Start mock SMTP server
 	mockServer, err := newMockSMTPServer("127.0.0.1:0")
@@ -295,8 +299,6 @@ func TestSendEmailNew(t *testing.T) {
 	}
 }
 
-
-
 func TestSendPhaseEmailsAndReminders(t *testing.T) {
 	mockServer, err := newMockSMTPServer("127.0.0.1:0")
 	if err != nil {
@@ -346,7 +348,7 @@ func TestSendPhaseEmailsAndReminders(t *testing.T) {
 	}
 
 	// 1. SendSecondPhaseEmail
-	if err := mailService.SendSecondPhaseEmail(reg); err != nil {
+	if err := mailService.SendSecondPhaseEmail(reg, []byte("pdf")); err != nil {
 		t.Fatalf("SendSecondPhaseEmail failed: %v", err)
 	}
 	select {
@@ -482,7 +484,7 @@ func TestOnboardTeamEmailEmptyHandling(t *testing.T) {
 	}
 
 	// Also verify SendSecondPhaseEmail omits mailto link when OnboardTeamEmail is empty
-	if err := mailService.SendSecondPhaseEmail(reg); err != nil {
+	if err := mailService.SendSecondPhaseEmail(reg, []byte("pdf")); err != nil {
 		t.Fatalf("SendSecondPhaseEmail failed: %v", err)
 	}
 	select {
@@ -669,7 +671,7 @@ func TestSendSecondPhaseEmail_FullDetails(t *testing.T) {
 		LEARMobileNumber: "+34699887766",
 	}
 
-	err := service.SendSecondPhaseEmail(reg)
+	err := service.SendSecondPhaseEmail(reg, []byte("pdf"))
 	if err != nil {
 		t.Fatalf("SendSecondPhaseEmail failed: %v", err)
 	}
@@ -799,5 +801,125 @@ func TestTemplateEnvironmentBanner(t *testing.T) {
 		if strings.Contains(msgProd, "⚠️") || strings.Contains(msgProd, "In production, this message is hidden") {
 			t.Errorf("expected Test Environment banner to be hidden in Production, but found in output: %s", msgProd)
 		}
+	}
+}
+
+func TestSendSecondPhaseEmail_Attachment(t *testing.T) {
+	mailCfg := configuration.MailConfig{
+		OnboardTeamEmail: []string{"onboard@example.com"},
+	}
+	service, mockServer, cleanup := setupTestMailServerAndService(t, configuration.Development, mailCfg)
+	defer cleanup()
+
+	reg := &db.RegistrationRecord{
+		RegistrationID: "REG-2026-ATT",
+		Email:          "customer@example.com",
+		FirstName:      "Jane",
+		LastName:       "Doe",
+		CompanyName:    "Attachment Corp",
+		Country:        "ES",
+		VatID:          "ESB87654321",
+	}
+
+	// Case 1: With PDF payload (>200 bytes to exercise 76-char base64 line wrapping)
+	samplePDF := append([]byte("%PDF-1.4\n"), bytes.Repeat([]byte("AppointmentLetterPayload-"), 12)...)
+	if err := service.SendSecondPhaseEmail(reg, samplePDF); err != nil {
+		t.Fatalf("SendSecondPhaseEmail with PDF failed: %v", err)
+	}
+
+	raw := receiveEmail(t, mockServer)
+	parsed, err := netmail.ReadMessage(strings.NewReader(raw))
+	if err != nil {
+		t.Fatalf("failed to parse email message: %v", err)
+	}
+
+	mediaType, params, err := mime.ParseMediaType(parsed.Header.Get("Content-Type"))
+	if err != nil {
+		t.Fatalf("failed to parse Content-Type: %v", err)
+	}
+	if mediaType != "multipart/mixed" {
+		t.Fatalf("expected Content-Type multipart/mixed, got %q", mediaType)
+	}
+
+	mr := multipart.NewReader(parsed.Body, params["boundary"])
+
+	// Part 1: HTML body
+	part1, err := mr.NextPart()
+	if err != nil {
+		t.Fatalf("failed to read first MIME part: %v", err)
+	}
+	p1Type, _, err := mime.ParseMediaType(part1.Header.Get("Content-Type"))
+	if err != nil {
+		t.Fatalf("failed to parse part 1 Content-Type: %v", err)
+	}
+	if p1Type != "text/html" {
+		t.Errorf("expected part 1 Content-Type text/html, got %q", p1Type)
+	}
+	htmlBytes, err := io.ReadAll(part1)
+	if err != nil {
+		t.Fatalf("failed to read part 1 body: %v", err)
+	}
+	if !strings.Contains(string(htmlBytes), reg.CompanyName) {
+		t.Errorf("expected HTML part to contain %q", reg.CompanyName)
+	}
+
+	// Part 2: PDF attachment
+	part2, err := mr.NextPart()
+	if err != nil {
+		t.Fatalf("failed to read second MIME part: %v", err)
+	}
+	p2Type, p2Params, err := mime.ParseMediaType(part2.Header.Get("Content-Type"))
+	if err != nil {
+		t.Fatalf("failed to parse part 2 Content-Type: %v", err)
+	}
+	if p2Type != "application/pdf" {
+		t.Errorf("expected part 2 Content-Type application/pdf, got %q", p2Type)
+	}
+	if p2Params["name"] != "account_admin_appointment_letter.pdf" {
+		t.Errorf("expected part 2 name='account_admin_appointment_letter.pdf', got %q", p2Params["name"])
+	}
+
+	disp, dispParams, err := mime.ParseMediaType(part2.Header.Get("Content-Disposition"))
+	if err != nil {
+		t.Fatalf("failed to parse part 2 Content-Disposition: %v", err)
+	}
+	if disp != "attachment" || dispParams["filename"] != "account_admin_appointment_letter.pdf" {
+		t.Errorf("unexpected Content-Disposition %q params=%v", disp, dispParams)
+	}
+	if got := part2.Header.Get("Content-Transfer-Encoding"); got != "base64" {
+		t.Errorf("expected Content-Transfer-Encoding base64, got %q", got)
+	}
+
+	encodedBytes, err := io.ReadAll(part2)
+	if err != nil {
+		t.Fatalf("failed to read part 2 body: %v", err)
+	}
+	decodedPDF, err := base64.StdEncoding.DecodeString(string(encodedBytes))
+	if err != nil {
+		t.Fatalf("failed to base64 decode attachment: %v", err)
+	}
+	if !bytes.Equal(decodedPDF, samplePDF) {
+		t.Errorf("decoded PDF bytes do not match original (got %d bytes, want %d bytes)", len(decodedPDF), len(samplePDF))
+	}
+
+	if _, err := mr.NextPart(); err != io.EOF {
+		t.Errorf("expected no more MIME parts, got err=%v", err)
+	}
+
+	// Case 2: Empty/nil PDF should send a plain text/html message without multipart
+	if err := service.SendSecondPhaseEmail(reg, nil); err != nil {
+		t.Fatalf("SendSecondPhaseEmail with nil PDF failed: %v", err)
+	}
+	rawNoPDF := receiveEmail(t, mockServer)
+	parsedNoPDF, err := netmail.ReadMessage(strings.NewReader(rawNoPDF))
+	if err != nil {
+		t.Fatalf("failed to parse email without attachment: %v", err)
+	}
+	noPDFMediaType, _, err := mime.ParseMediaType(parsedNoPDF.Header.Get("Content-Type"))
+	if err != nil {
+		t.Fatalf("failed to parse Content-Type without attachment: %v", err)
+	}
+	if noPDFMediaType != "text/html" {
+		t.Errorf("expected Content-Type text/html when pdf is nil, got %q", noPDFMediaType)
 	}
 }

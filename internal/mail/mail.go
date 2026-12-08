@@ -1,12 +1,16 @@
 package mail
 
 import (
+	"bytes"
 	"crypto/tls"
 	"embed"
+	"encoding/base64"
 	"fmt"
 	"io"
 	"log/slog"
+	"mime/multipart"
 	"net/smtp"
+	"net/textproto"
 	"os"
 	"strings"
 
@@ -31,7 +35,12 @@ type Service struct {
 	views              *MailViews
 }
 
-const mimeType = "MIME-version: 1.0;\nContent-Type: text/html; charset=\"UTF-8\";\n\n"
+// Attachment represents a file attached to an outgoing email.
+type Attachment struct {
+	Filename    string
+	ContentType string
+	Data        []byte
+}
 
 func NewMailService(runtime configuration.RuntimeEnv, cfg configuration.MailConfig) (*Service, error) {
 	if !cfg.SMTP.Enabled {
@@ -143,7 +152,7 @@ func (s *Service) SendFirstPhaseEmail(reg *db.RegistrationRecord) error {
 
 // SendSecondPhaseEmail sends an email to the user to indicate that they need to complete the second phase of the onboarding process.
 // The second phase is for the user to complete the onboarding process in the Credential Issuer.
-func (s *Service) SendSecondPhaseEmail(reg *db.RegistrationRecord) error {
+func (s *Service) SendSecondPhaseEmail(reg *db.RegistrationRecord, pdf []byte) error {
 
 	subject := "Welcome to DOME Marketplace!"
 	// Send mail to the user who onboarded
@@ -157,7 +166,16 @@ func (s *Service) SendSecondPhaseEmail(reg *db.RegistrationRecord) error {
 		return errl.Errorf("failed to render second phase email: %w", err)
 	}
 
-	return s.SendEmailNew(to, cc, bcc, subject, htmlContent)
+	var attachments []Attachment
+	if len(pdf) > 0 {
+		attachments = append(attachments, Attachment{
+			Filename:    "account_admin_appointment_letter.pdf",
+			ContentType: "application/pdf",
+			Data:        pdf,
+		})
+	}
+
+	return s.SendEmailNew(to, cc, bcc, subject, htmlContent, attachments...)
 }
 
 // SendReminderEmail sends an email to the user after a period of time to remind them to complete the onboarding process.
@@ -239,8 +257,8 @@ func (s *Service) SendTestEmail() error {
 	return s.SendEmailNew([]string{s.testRecipientEmail}, []string{}, []string{}, "DOME Marketplace Test Email", htmlContent)
 }
 
-// SendEmail compiles and sends the email using a specified template.
-func (s *Service) SendEmailNew(to, cc, bcc []string, subject string, htmlContent string) error {
+// SendEmailNew compiles and sends the email with optional file attachments.
+func (s *Service) SendEmailNew(to, cc, bcc []string, subject string, htmlContent string, attachments ...Attachment) error {
 	if !s.smtpConfig.Enabled {
 		return nil
 	}
@@ -253,14 +271,77 @@ func (s *Service) SendEmailNew(to, cc, bcc []string, subject string, htmlContent
 	allRecipients = append(allRecipients, cc...)
 	allRecipients = append(allRecipients, bcc...)
 
-	// Build the email message. The bcc users will receive the message but will not be displayed in the message headers.
-	msg := []byte("From: " + from + "\n" +
-		"To: " + strings.Join(to, ", ") + "\n" +
-		"Cc: " + strings.Join(cc, ", ") + "\n" +
-		"Subject: " + subject + "\n" +
-		mimeType + htmlContent)
+	msg, err := buildMessage(from, to, cc, subject, htmlContent, attachments...)
+	if err != nil {
+		return errl.Errorf("failed to build email message: %w", err)
+	}
 
 	return s.send(from, allRecipients, msg)
+}
+
+func buildMessage(from string, to, cc []string, subject, htmlContent string, attachments ...Attachment) ([]byte, error) {
+	var buf bytes.Buffer
+
+	fmt.Fprintf(&buf, "From: %s\r\n", from)
+	fmt.Fprintf(&buf, "To: %s\r\n", strings.Join(to, ", "))
+	if len(cc) > 0 {
+		fmt.Fprintf(&buf, "Cc: %s\r\n", strings.Join(cc, ", "))
+	}
+	fmt.Fprintf(&buf, "Subject: %s\r\n", subject)
+	fmt.Fprintf(&buf, "MIME-Version: 1.0\r\n")
+
+	if len(attachments) == 0 {
+		fmt.Fprintf(&buf, "Content-Type: text/html; charset=\"UTF-8\"\r\n\r\n")
+		buf.WriteString(htmlContent)
+		return buf.Bytes(), nil
+	}
+
+	var body bytes.Buffer
+	mw := multipart.NewWriter(&body)
+
+	fmt.Fprintf(&buf, "Content-Type: multipart/mixed; boundary=%q\r\n\r\n", mw.Boundary())
+
+	htmlHeader := make(textproto.MIMEHeader)
+	htmlHeader.Set("Content-Type", `text/html; charset="UTF-8"`)
+	htmlHeader.Set("Content-Transfer-Encoding", "8bit")
+	htmlPart, err := mw.CreatePart(htmlHeader)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := htmlPart.Write([]byte(htmlContent)); err != nil {
+		return nil, err
+	}
+
+	for _, att := range attachments {
+		ct := att.ContentType
+		if ct == "" {
+			ct = "application/octet-stream"
+		}
+		attHeader := make(textproto.MIMEHeader)
+		attHeader.Set("Content-Type", fmt.Sprintf(`%s; name=%q`, ct, att.Filename))
+		attHeader.Set("Content-Transfer-Encoding", "base64")
+		attHeader.Set("Content-Disposition", fmt.Sprintf(`attachment; filename=%q`, att.Filename))
+
+		attPart, err := mw.CreatePart(attHeader)
+		if err != nil {
+			return nil, err
+		}
+
+		encoded := base64.StdEncoding.EncodeToString(att.Data)
+		for i := 0; i < len(encoded); i += 76 {
+			end := min(i+76, len(encoded))
+			if _, err := attPart.Write([]byte(encoded[i:end] + "\r\n")); err != nil {
+				return nil, err
+			}
+		}
+	}
+
+	if err := mw.Close(); err != nil {
+		return nil, err
+	}
+
+	buf.Write(body.Bytes())
+	return buf.Bytes(), nil
 }
 
 // send sends the email using the SMTP server.

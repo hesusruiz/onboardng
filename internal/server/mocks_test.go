@@ -80,7 +80,7 @@ type MockMail struct {
 	SendVerificationCodeFunc func(email string, code string) error
 	SendTestEmailFunc        func() error
 	SendFirstPhaseEmailFunc  func(reg *db.RegistrationRecord) error
-	SendSecondPhaseEmailFunc func(reg *db.RegistrationRecord) error
+	SendSecondPhaseEmailFunc func(reg *db.RegistrationRecord, pdf []byte) error
 	SendIssuerErrorFunc      func(reg *db.RegistrationRecord, payload string, errorMsg string) error
 	SendCheckIssuerErrorFunc func(payload string, errorMsg string) error
 	SendEmailFunc            func(to, cc, bcc []string, subject string, templateName string, data any) error
@@ -96,8 +96,8 @@ func (m *MockMail) SendTestEmail() error {
 func (m *MockMail) SendFirstPhaseEmail(reg *db.RegistrationRecord) error {
 	return m.SendFirstPhaseEmailFunc(reg)
 }
-func (m *MockMail) SendSecondPhaseEmail(reg *db.RegistrationRecord) error {
-	return m.SendSecondPhaseEmailFunc(reg)
+func (m *MockMail) SendSecondPhaseEmail(reg *db.RegistrationRecord, pdf []byte) error {
+	return m.SendSecondPhaseEmailFunc(reg, pdf)
 }
 func (m *MockMail) SendIssuerErrorEmail(reg *db.RegistrationRecord, payload string, errorMsg string) error {
 	return m.SendIssuerErrorFunc(reg, payload, errorMsg)
