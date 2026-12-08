@@ -250,6 +250,14 @@ func (s *Server) HandleRegister(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Check if the incoming registration data is the same as the data we had before updating it, so we bypass the issuance process
+	if regRecord != nil {
+		if isSame(&requestData, regRecord) {
+			s.SendJSON(w, r, http.StatusOK, true, "Registration already exists", nil)
+			return
+		}
+	}
+
 	// Once the data is saved, we continue with the registration process.
 	// Even if we find erros, we always return to the user with a success and a welcome message,
 	// so they know the process is in motion. The internal team will handle the errors to complete the process.
@@ -291,6 +299,18 @@ func (s *Server) HandleRegister(w http.ResponseWriter, r *http.Request) {
 		s.SendJSON(w, r, http.StatusOK, true, "Registration successful", nil)
 	}
 
+}
+
+// isSame checks if the incoming registration request is the same as the one in the database
+// We compare just the critical fields that may cause the issuance of a new credential
+func isSame(req *RegistrationRequest, reg *db.RegistrationRecord) bool {
+	if req == nil || reg == nil {
+		return false
+	}
+
+	return req.Role == reg.Role && req.Email == reg.Email && req.VatId == reg.VatID &&
+		req.CompanyName == reg.CompanyName && req.Country == reg.Country &&
+		req.FirstName == reg.FirstName && req.LastName == reg.LastName
 }
 
 func (r *RegistrationRequest) Validate(runtime configuration.RuntimeEnv) error {
