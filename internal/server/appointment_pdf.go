@@ -98,7 +98,7 @@ const templateHTML = `
             font-size: 9pt;
             font-style: italic;
             color: #555;
-            margin-bottom: 14pt;
+            margin-bottom: 10pt;
             padding-bottom: 4pt;
             border-bottom: 0.5pt solid #e2e8f0;
         }
@@ -163,7 +163,7 @@ const templateHTML = `
         }
 
         .document-body section.doc-section {
-            margin: 12pt 0;
+            margin: 0pt 0 12pt 0;
         }
 
         .document-body section.doc-subsection {
@@ -181,7 +181,7 @@ const templateHTML = `
             font-weight: 700;
             color: #006666;
             text-align: center;
-            margin: 0 0 12pt 0;
+            margin: 0 0 8pt 0;
             line-height: 1.35;
         }
 
@@ -192,7 +192,7 @@ const templateHTML = `
             color: #006666;
             border-bottom: 0.75pt solid #444;
             padding-bottom: 3pt;
-            margin: 14pt 0 10pt 0;
+            margin: 0pt 0 10pt 0;
             line-height: 1.35;
             break-after: avoid;
         }
@@ -249,7 +249,7 @@ const templateHTML = `
         .document-body aside.callout-box,
         .document-body div.callout-box {
             border: 0.75pt solid #555;
-            padding: 9pt 12pt;
+            padding: 7pt 9pt;
             margin: 10pt 0 14pt 0;
             background-color: #fafcfd;
             font-size: 10pt;
@@ -527,7 +527,9 @@ const templateHTML = `
                         </tr>
                     </tbody>
                 </table>
+                
                 <p>acting, as legal representative, for and on behalf of:</p>
+                
                 <table class="form-table">
                     <tbody>
                         <tr>
@@ -559,10 +561,10 @@ const templateHTML = `
                 <ol>
                     <li style="text-align: justify;">Confirm that I am the legal representative of Company and that I
                         have sufficient powers to sign this form on behalf of Company;</li>
-                    <li style="text-align: justify;">After having read and understood the <a
-                            href="https://onboard.dome.mycredential.eu/api/files/pbc_365946868/ki9zjz96v7re63n/20250303_dome_t_c_for_cloud_customers_6zqyb3yz7d.pdf"
-                            target="_blank" rel="noopener noreferrer">DOME Marketplace Terms and Conditions of
-                            contract</a>, confirm that Company accepts them;</li>
+                    <li style="text-align: justify;">After having read and understood the 
+                    <a href="https://onboard.dome.mycredential.eu/api/files/pbc_365946868/ki9zjz96v7re63n/20250303_dome_t_c_for_cloud_customers_6zqyb3yz7d.pdf"
+                            target="_blank" rel="noopener noreferrer"> DOME Marketplace Terms and Conditions of
+                            contract </a>, confirm that Company accepts them;</li>
                     <li style="text-align: justify;">After having read and understood the information below concerning
                         the designation and the powers of an Account Administrator within the DOME Marketplace, do
                         hereby designate as the DOME Account Administrator of Company:</li>
@@ -598,7 +600,7 @@ const templateHTML = `
                 </table>
             </section>
             <section class="doc-section" aria-label="Role and Powers of the Account Administrator">
-                <h2 class="section-heading-plain">ROLE AND POWERS OF THE ACCOUNT ADMINISTRATOR</h2>
+                <h2 class="section-heading">ROLE AND POWERS OF THE ACCOUNT ADMINISTRATOR</h2>
                 <p>The Account Administrator of the Company is the person that any entity willing to onboard on the DOME
                     Marketplace must designate to have a completely operational account in the Marketplace, i.e., an
                     account that enables the publication of the Offerings of the Company.</p>
