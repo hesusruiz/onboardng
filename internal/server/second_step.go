@@ -115,7 +115,15 @@ func (s *Server) HandleUpdateRepresentatives(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	if err := s.Mail.SendSecondPhaseEmail(current); err != nil {
+	// Prepare the appointent letter asto be attached to the email
+	// Create appointment letter PDF
+	pdf, err := s.generateAppointmentLetterPDF(current)
+	if err != nil {
+		s.SendJSON(w, r, http.StatusInternalServerError, false, "Error generating appointment letter PDF", errl.Error(err))
+		return
+	}
+
+	if err := s.Mail.SendSecondPhaseEmail(current, pdf); err != nil {
 		err = errl.Errorf("Failed to send second phase email: %w", err)
 		slog.Error("Error sending second phase email", "error", err)
 		// Record the error in the database
