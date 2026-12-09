@@ -728,13 +728,17 @@ func (s *Server) generateAppointmentLetterPDF(current *db.RegistrationRecord) ([
 	}
 
 	// 1. Render HTML from template + JSON
-	renderedHTML, err := pdf.RenderHTML(templateHTML, inputJSON)
+	htmlOpts := pdf.RenderOptions{
+		AllowMissing: true,
+	}
+	renderedHTML, err := pdf.RenderHTMLWithOptions(templateHTML, inputJSON, htmlOpts)
 	if err != nil {
 		return nil, err
 	}
 
 	// 2. Generate PDF/A-3B with embedded pdf-data.json + optional HMAC in XMP
-	pdfBytes, err := pdf.GeneratePDF(renderedHTML, inputJSON, nil)
+	pdfOpts := &pdf.PDFOptions{}
+	pdfBytes, err := pdf.GeneratePDF(renderedHTML, inputJSON, pdfOpts)
 	if err != nil {
 		return nil, err
 	}
