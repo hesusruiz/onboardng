@@ -119,7 +119,7 @@ func (s *Server) HandleUpdateRepresentatives(w http.ResponseWriter, r *http.Requ
 	// Create appointment letter PDF
 	pdf, err := s.generateAppointmentLetterPDF(current)
 	if err != nil {
-		s.SendJSON(w, r, http.StatusInternalServerError, false, "Error generating appointment letter PDF", errl.Error(err))
+		s.SendJSON(w, r, http.StatusInternalServerError, false, "Error generating appointment letter PDF", err.Error())
 		return
 	}
 
