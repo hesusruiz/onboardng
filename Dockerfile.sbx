@@ -29,6 +29,12 @@ RUN go build -ldflags="-w -s" -o /onboardng .
 FROM alpine/curl:latest
 
 WORKDIR /
+
+# Install TrueType fonts required for PDF/A-3B generation
+RUN apk add --no-cache font-liberation && \
+    mkdir -p /usr/share/fonts/truetype && \
+    ln -s /usr/share/fonts/liberation /usr/share/fonts/truetype/liberation
+
 COPY --from=onboardngbuilder /onboardng /onboardng
 COPY src /src
 COPY docs /docs
