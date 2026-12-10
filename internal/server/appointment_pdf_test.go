@@ -11,7 +11,7 @@ import (
 
 // Set to true while manually inspecting the generated PDF visually.
 // Revert to false before running the full test suite so no file is left behind.
-const writeAppointmentPDFToFile = false
+const writeAppointmentPDFToFile = true
 const appointmentPDFOutputFile = "account_admin_appointment_letter_test.pdf"
 
 func TestGenerateAppointmentLetterPDF(t *testing.T) {

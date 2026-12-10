@@ -3,7 +3,6 @@ package mail
 import (
 	"bytes"
 	"crypto/tls"
-	"embed"
 	"encoding/base64"
 	"fmt"
 	"io"
@@ -19,9 +18,6 @@ import (
 	"github.com/hesusruiz/onboardng/internal/db"
 	"github.com/hesusruiz/utils/errl"
 )
-
-//go:embed templates
-var templatesFS embed.FS
 
 type Service struct {
 	runtime            configuration.RuntimeEnv
@@ -104,18 +100,6 @@ func NewMailService(runtime configuration.RuntimeEnv, cfg configuration.MailConf
 		templateDir:        cfg.TemplateDir,
 		views:              views,
 	}, nil
-}
-
-// getOnboardTeamEmail returns the primary onboarding team email address,
-// or an empty string if the slice is empty or contains only whitespace.
-func (s *Service) getOnboardTeamEmail() string {
-	for _, email := range s.onboardTeamEmail {
-		trimmed := strings.TrimSpace(email)
-		if trimmed != "" {
-			return trimmed
-		}
-	}
-	return ""
 }
 
 // SendFirstPhaseEmail sends the welcome email to the registered user, after completing first phase of Onboarding.
