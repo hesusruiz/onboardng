@@ -733,21 +733,6 @@ func isAdmin(issuer *x509util.ELSIName, subject *x509util.ELSIName) bool {
 	return slices.Contains(adminIssuerOrganizationIdentifiers, issuer.OrganizationIdentifier) || slices.Contains(adminSubjectSerialNumbers, subject.SerialNumber)
 }
 
-func (s *Server) checkAdminAuthentication(r *http.Request) (*x509util.ELSIName, error) {
-
-	_, issuer, subject, _, err := s.retrieveCertificate(r)
-	if err != nil {
-		return nil, errl.Errorf("retrieving certificate: %w", err)
-	}
-
-	// Check for admin
-	if !isAdmin(issuer, subject) {
-		return nil, errl.Errorf("Certificate serial number '%s' or issuer.organizationIdentifier '%s' is invalid", subject.SerialNumber, issuer.OrganizationIdentifier)
-	}
-
-	return subject, nil
-}
-
 func (s *Server) retrieveCertificate(r *http.Request) (
 	cert *x509.Certificate,
 	issuer *x509util.ELSIName,
