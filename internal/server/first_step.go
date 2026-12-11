@@ -10,6 +10,7 @@ import (
 	"math/big"
 	"net/http"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -250,8 +251,16 @@ func (s *Server) HandleRegister(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Check if the email of the company is one of the special test emails
+	isTestEmail := false
+	if slices.Contains(s.Features.TestEmails, requestData.Email) {
+		isTestEmail = true
+		slog.Info("Test email detected", "email", requestData.Email)
+	}
+
 	// Check if the incoming registration data is the same as the data we had before updating it, so we bypass the issuance process
-	if regRecord != nil {
+	// But do that only if the email is not a test email
+	if regRecord != nil && !isTestEmail {
 		if isSame(&requestData, regRecord) {
 			s.SendJSON(w, r, http.StatusOK, true, "Registration already exists", nil)
 			return
@@ -259,7 +268,7 @@ func (s *Server) HandleRegister(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Once the data is saved, we continue with the registration process.
-	// Even if we find erros, we always return to the user with a success and a welcome message,
+	// Even if we find errors, we always return to the user with a success and a welcome message,
 	// so they know the process is in motion. The internal team will handle the errors to complete the process.
 	// The rest of the remaining steps, if any, will be performed manually by the internal team.
 
