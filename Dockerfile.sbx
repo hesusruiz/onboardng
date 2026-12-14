@@ -40,7 +40,7 @@ COPY src /src
 COPY docs /docs
 
 # Download and extract the browser directory
-ARG ONBOARDFRONT_VERSION=v1.0.4
+ARG ONBOARDFRONT_VERSION=v1.0.5
 RUN mkdir -p /dist && \
     curl -fsSL "https://github.com/DOME-Marketplace/onboardfront/releases/download/${ONBOARDFRONT_VERSION}/dist.tar.gz" | \
     tar -xz -C /dist

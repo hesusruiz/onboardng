@@ -9,14 +9,14 @@ import (
 
 // DBServiceProvider enables easy testing or replacing of the database implementation
 type DBServiceProvider interface {
-	SaveRegistration(reg *db.RegistrationRecord) error
+	CreateRegistration(reg *db.RegistrationRecord) error
 	GetRegistrationByVatID(vatID string) (*db.RegistrationRecord, error)
 	GetRegistrationByID(registrationID string) (*db.RegistrationRecord, error)
 	GetRegistrationByEmail(email string) (*db.RegistrationRecord, error)
 	GetRegistrationByEmailOrVatID(email string, vatID string) (*db.RegistrationRecord, error)
 	GetRegistrations(limit, offset int) ([]*db.RegistrationRecord, int, error)
 	UpdateRegistrationStatus(reg *db.RegistrationRecord) error
-	UpdateApproval(registrationID string, approved int) error
+	UpdateApproval(vatID string, approved db.RegistrationStatus) error
 	UpdateRepresentativesByVatID(vatID string, rep *db.RegistrationRecord) error
 	LogRegError(vatId string, message string, regId string, email string) error
 	LogRegInfo(vatId string, message string, regId string, email string) error

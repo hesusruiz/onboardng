@@ -15,7 +15,7 @@ type MockDB struct {
 	GetRegistrationByEmailOrVatIDFunc func(email, vatID string) (*db.RegistrationRecord, error)
 	GetRegistrationsFunc              func(limit, offset int) ([]*db.RegistrationRecord, int, error)
 	UpdateRegistrationStatusFunc      func(reg *db.RegistrationRecord) error
-	UpdateApprovalFunc                func(registrationID string, approved int) error
+	UpdateApprovalFunc                func(vatID string, approved db.RegistrationStatus) error
 	UpdateRepresentativesByVatIDFunc  func(vatID string, rep *db.RegistrationRecord) error
 	LogRegErrorFunc                   func(vatID string, message string, regID string, email string) error
 	LogRegInfoFunc                    func(vatID string, message string, regID string, email string) error
@@ -26,14 +26,14 @@ type MockDB struct {
 	GetRegistrationFileFunc           func(fileID string) (*db.RegistrationFile, error)
 }
 
-func (m *MockDB) SaveRegistration(reg *db.RegistrationRecord) error {
+func (m *MockDB) CreateRegistration(reg *db.RegistrationRecord) error {
 	return m.SaveRegistrationFunc(reg)
 }
 func (m *MockDB) UpdateRegistrationStatus(reg *db.RegistrationRecord) error {
 	return m.UpdateRegistrationStatusFunc(reg)
 }
-func (m *MockDB) UpdateApproval(registrationID string, approved int) error {
-	return m.UpdateApprovalFunc(registrationID, approved)
+func (m *MockDB) UpdateApproval(vatID string, approved db.RegistrationStatus) error {
+	return m.UpdateApprovalFunc(vatID, approved)
 }
 
 func (m *MockDB) LogRegWarn(vatID string, message string, regID string, email string) error {

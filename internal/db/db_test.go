@@ -27,7 +27,7 @@ func TestRegistrationConstraints(t *testing.T) {
 	}
 
 	// 1. First registration should succeed
-	if err := svcPro.SaveRegistration(reg1); err != nil {
+	if err := svcPro.CreateRegistration(reg1); err != nil {
 		t.Fatalf("first registration failed: %v", err)
 	}
 
@@ -38,7 +38,7 @@ func TestRegistrationConstraints(t *testing.T) {
 		VatID:          "VAT123",
 		CompanyName:    "Company A Again",
 	}
-	if err := svcPro.SaveRegistration(reg2); err == nil {
+	if err := svcPro.CreateRegistration(reg2); err == nil {
 		t.Errorf("expected error for duplicate VAT ID in production, got nil")
 	}
 
@@ -49,7 +49,7 @@ func TestRegistrationConstraints(t *testing.T) {
 		VatID:          "VAT456",
 		CompanyName:    "Company B",
 	}
-	if err := svcPro.SaveRegistration(reg3); err == nil {
+	if err := svcPro.CreateRegistration(reg3); err == nil {
 		t.Errorf("expected error for duplicate email in production, got nil")
 	}
 	svcPro.Close()
@@ -69,7 +69,7 @@ func TestRegistrationConstraints(t *testing.T) {
 		VatID:          "VAT123",
 		CompanyName:    "Company A Updated",
 	}
-	if err := svcDev.SaveRegistration(reg4); err != nil {
+	if err := svcDev.CreateRegistration(reg4); err != nil {
 		t.Fatalf("failed to update company in dev mode: %v", err)
 	}
 
@@ -92,7 +92,7 @@ func TestRegistrationConstraints(t *testing.T) {
 		VatID:          "VAT999",
 		CompanyName:    "Email Conflict Company",
 	}
-	if err := svcDev.SaveRegistration(reg5); err == nil {
+	if err := svcDev.CreateRegistration(reg5); err == nil {
 		t.Errorf("expected error for conflicting email in dev mode, got nil")
 	}
 
@@ -103,7 +103,7 @@ func TestRegistrationConstraints(t *testing.T) {
 		VatID:          "VAT123",
 		CompanyName:    "VAT Conflict Company",
 	}
-	if err := svcDev.SaveRegistration(reg6); err == nil {
+	if err := svcDev.CreateRegistration(reg6); err == nil {
 		t.Errorf("expected error for conflicting VAT ID in dev mode, got nil")
 	}
 }
@@ -150,7 +150,7 @@ func TestRegistrationStatusFields(t *testing.T) {
 	}
 
 	// 1. Initial save should have all status as false
-	if err := svc.SaveRegistration(reg); err != nil {
+	if err := svc.CreateRegistration(reg); err != nil {
 		t.Fatalf("failed to save registration: %v", err)
 	}
 
@@ -305,7 +305,7 @@ func TestOpenSQLitePragmas(t *testing.T) {
 	}
 }
 
-func TestConcurrentSaveRegistration(t *testing.T) {
+func TestConcurrentCreateRegistration(t *testing.T) {
 	dbPath := filepath.Join(t.TempDir(), "concurrent_test.db")
 
 	svc, err := NewDBService(configuration.Development, dbPath)
@@ -331,7 +331,7 @@ func TestConcurrentSaveRegistration(t *testing.T) {
 				VatID:          fmt.Sprintf("VAT-DISTINCT-%d", idx),
 				CompanyName:    fmt.Sprintf("Company %d", idx),
 			}
-			if err := svc.SaveRegistration(reg); err != nil {
+			if err := svc.CreateRegistration(reg); err != nil {
 				errs <- fmt.Errorf("distinct %d: %w", idx, err)
 			}
 		}(i)
@@ -348,7 +348,7 @@ func TestConcurrentSaveRegistration(t *testing.T) {
 				VatID:          "VAT-SHARED",
 				CompanyName:    "Shared Company",
 			}
-			if err := svc.SaveRegistration(reg); err != nil {
+			if err := svc.CreateRegistration(reg); err != nil {
 				errs <- fmt.Errorf("shared %d: %w", idx, err)
 			}
 		}(i)
@@ -393,7 +393,7 @@ func TestGetRegistrationByIDReturnsAllFields(t *testing.T) {
 		PostalCode:     "28001",
 		Role:           "Seller",
 	}
-	if err := svc.SaveRegistration(reg); err != nil {
+	if err := svc.CreateRegistration(reg); err != nil {
 		t.Fatalf("SaveRegistration failed: %v", err)
 	}
 

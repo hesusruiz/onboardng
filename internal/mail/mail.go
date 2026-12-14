@@ -117,7 +117,6 @@ func (s *Service) SendFirstPhaseEmail(reg *db.RegistrationRecord) error {
 	var htmlContent string
 	var err error
 	// Use the corresponding template for Customer or Provider
-	fmt.Println("***********************************************Role: ", reg.Role)
 	if reg.Role == "Seller" {
 		htmlContent, err = s.views.RenderProviderFirstPhase(s.runtime, s.onboardTeamEmail, reg)
 		if err != nil {
@@ -165,7 +164,7 @@ func (s *Service) SendSecondPhaseEmail(reg *db.RegistrationRecord, pdf []byte) e
 // SendReminderEmail sends an email to the user after a period of time to remind them to complete the onboarding process.
 func (s *Service) SendReminderEmail(reg *db.RegistrationRecord) error {
 
-	subject := "Reminder: Please complete your registration to DOME Marketplace!"
+	subject := "Welcome to DOME Marketplace!"
 	// Send mail to the user who onboarded
 	to := []string{reg.Email}
 	// Copy the interested internal people

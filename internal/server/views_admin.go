@@ -60,12 +60,21 @@ func (v *AdminViews) PageRegsOrgs(apiJSON string, user *passkeys.User, tmfOrgani
 
 func (v *AdminViews) PageOneRegistration(registration *db.RegistrationRecord, user *passkeys.User) (string, error) {
 
-	return executeTemplate(v.Set, "oneregistration.html.j2", pongo2.Context{"Reg": registration, "User": user})
+	userRole := "adminWrite"
+	if isAdminWrite(user) {
+		userRole = "adminWrite"
+	}
+
+	return executeTemplate(v.Set, "oneregistration.html.j2", pongo2.Context{"Reg": registration, "User": user, "UserRole": userRole})
 }
 
 func (v *AdminViews) PageOrganizations(tmfUrl string, user *passkeys.User) (string, error) {
+	userRole := "adminRead"
+	if isAdminWrite(user) {
+		userRole = "adminWrite"
+	}
 
-	return executeTemplate(v.Set, "organizations.html.j2", pongo2.Context{"APIJson": tmfUrl, "User": user})
+	return executeTemplate(v.Set, "organizations.html.j2", pongo2.Context{"APIJson": tmfUrl, "User": user, "UserRole": userRole})
 }
 
 func (v *AdminViews) APIOrganizationsJSON() ([]byte, error) {
