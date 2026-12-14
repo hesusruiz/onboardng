@@ -52,13 +52,24 @@
                     }
                 },
                 {
-                    title: "Org", field: "company_name", formatter: function (cell, formatterParams, onRendered) {
+                    title: "Organisation", field: "company_name", formatter: function (cell, formatterParams, onRendered) {
                         const value = cell.getValue();
                         const data = cell.getData();
 
                         var content = `<div class="fw-bold">${data.company_name}</div>`;
                         content = content + `<div">${data.vat_id}</div>`;
                         content = content + `<div>Country: ${data.country}</div>`;
+
+                        return content;
+                    }
+                },
+                {
+                    title: "Registrant", field: "contact_name", formatter: function (cell, formatterParams, onRendered) {
+                        const value = cell.getValue();
+                        const data = cell.getData();
+
+                        var content = `<div class="fw-bold"> ${data.first_name} ${data.last_name}</div>`;
+                        content = content + `<div>${data.email}</div>`;
 
                         return content;
                     }
@@ -73,17 +84,6 @@
 
                         var content = `<div>${createdAt.toLocaleDateString("es-ES")}</div>`;
                         content = content + `<div>${updatedAt.toLocaleDateString("es-ES")}</div>`;
-
-                        return content;
-                    }
-                },
-                {
-                    title: "Contact", field: "contact_name", formatter: function (cell, formatterParams, onRendered) {
-                        const value = cell.getValue();
-                        const data = cell.getData();
-
-                        var content = `<div class="fw-bold"> ${data.first_name} ${data.last_name}</div>`;
-                        content = content + `<div>${data.email}</div>`;
 
                         return content;
                     }
@@ -113,7 +113,7 @@
 
                         var content = ""
 
-                        if (data.lear_completed) {
+                        if (data.lr_first_name) {
                             content = `<div class="fw-bold"> ${data.lr_first_name} ${data.lr_last_name}</div>`;
                             content = content + `<div>${data.lr_email}</div>`;
                             content = content + `<div>Country: ${data.lr_country}</div>`;
@@ -123,13 +123,13 @@
                     }
                 },
                 {
-                    title: "LEAR", field: "lear_first_name", formatter: function (cell, formatterParams, onRendered) {
+                    title: "Account Admin", field: "lear_first_name", formatter: function (cell, formatterParams, onRendered) {
                         const value = cell.getValue();
                         const data = cell.getData();
 
                         var content = ""
 
-                        if (data.lear_completed) {
+                        if (data.lr_first_name) {
                             content = `<div class="fw-bold"> ${data.lear_first_name} ${data.lear_last_name}</div>`;
                             content = content + `<div>${data.lear_email}</div>`;
                             content = content + `<div>Country: ${data.lear_country}</div>`;
@@ -143,14 +143,27 @@
                         const value = cell.getValue();
                         const data = cell.getData();
 
-                        const completedStyle = data.lear_completed ? "border: 1px solid green;color:green;margin-bottom:3px;" : "border: 1px solid red;color:red;margin-bottom:3px;";
-                        const completedText = data.lear_completed ? "LEAR" : "LEAR";
+                        var content = ""
+                        if (data.lr_first_name) {
 
-                        var content = `<div class="fw-bold" style="${completedStyle}">${completedText}</div>`;
+                            const completedStyle = data.lear_completed ? "border: 1px solid green;color:green;margin-bottom:3px;" : "border: 1px solid red;color:red;margin-bottom:3px;";
+                            const completedText = data.lear_completed ? "Email" : "Email";
 
-                        const approvedStyle = data.approved ? "border: 1px solid green;color:green;" : "border: 1px solid orange;color:orange;";
-                        const approvedText = data.approved ? "Approved" : "Not Approved";
-                        content = content + `<div class="fw-bold" style="${approvedStyle}">${approvedText}</div>`;
+                            content = `<div class="fw-bold" style="${completedStyle}">${completedText}</div>`;
+
+                            var apprStyle = "border: 1px solid orange;color:orange;"
+                            var apprText = "In Review"
+                            if (data.approved == 1) {
+                                apprStyle = "border: 1px solid green;color:green;"
+                                apprText = "Verified"
+                            }
+                            if (data.approved == 2) {
+                                apprStyle = "border: 1px solid red;color:red;"
+                                apprText = "Rejected"
+                            }
+
+                            content = content + `<div class="fw-bold" style="${apprStyle}">${apprText}</div>`;
+                        }
 
                         return content;
                     }

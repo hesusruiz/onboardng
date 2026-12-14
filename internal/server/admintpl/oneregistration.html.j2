@@ -66,7 +66,7 @@
                                 </div>
                             </div>
 
-                            {% if Reg.LEARCompleted %}
+                            {% if Reg.LRFirstName %}
                             <div class="card card-primary card-outline mb-3">
                                 <div class="card-header">
                                     Legal Representative
@@ -116,9 +116,9 @@
 
                         </div>
 
-                        <!-- Process Status -->
                         <div class="col-4">
 
+                            <!-- Process Status -->
                             <div class="card card-primary card-outline mb-3">
                                 <div class="card-header">
                                     Process Status
@@ -130,7 +130,7 @@
                                         <li class="list-group-item">
                                             <span
                                                 class="badge {{ Reg.Notified|yesno:'text-bg-success,text-bg-danger' }}">
-                                                Email Notification
+                                                Email sent
                                             </span>
                                         </li>
                                         <li class="list-group-item">
@@ -140,31 +140,28 @@
                                         </li>
                                     </ul>
 
-                                    {% if Reg.LEARCompleted %}
+                                    {% if Reg.LRFirstName %}
                                     <ul class="list-group">
                                         <li class="list-group-item active" aria-current="true">Stage 2</li>
                                         <li class="list-group-item">
                                             <span
                                                 class="badge {{ Reg.LEARCompleted|yesno:'text-bg-success,text-bg-danger' }}">
-                                                LEAR data
+                                                Email sent
                                             </span>
                                         </li>
                                         <li class="list-group-item">
                                             {% if Reg.Approved == 0 %}
-                                            <span
-                                                class="badge {{ Reg.Approved|yesno:'text-bg-success,text-bg-warning' }}">
-                                                Pending approval
+                                            <span class="badge text-bg-warning">
+                                                In Review
                                             </span>
                                             {% endif %}
                                             {% if Reg.Approved == 1 %}
-                                            <span
-                                                class="badge {{ Reg.Approved|yesno:'text-bg-success,text-bg-success' }}">
+                                            <span class="badge text-bg-success">
                                                 Approved
                                             </span>
                                             {% endif %}
                                             {% if Reg.Approved == 2 %}
-                                            <span
-                                                class="badge {{ Reg.Approved|yesno:'text-bg-success,text-bg-danger' }}">
+                                            <span class="badge text-bg-danger">
                                                 Rejected
                                             </span>
                                             {% endif %}
@@ -175,6 +172,8 @@
                                 </div>
                             </div>
 
+                            <!-- Actions (only if there is info about the LEAR) -->
+                            {% if Reg.LRFirstName %}
                             <div class="card card-primary card-outline mb-3">
                                 <div class="card-header">
                                     Actions
@@ -183,20 +182,27 @@
 
                                     <ul class="list-group">
                                         <li class="list-group-item">
-                                            <p>Mark the onboarding request as approved</p>
-                                            <a href="/admin/oneregistration?approve_request={{Reg.VatID}}"
-                                                class="btn btn-primary">Approve request</a>
+                                            <p>Documents received</p>
+                                            <a href="/admin/oneregistration?vat_id={{Reg.VatID}}&command=docs_received"
+                                                class="btn btn-primary">Documents received</a>
                                         </li>
                                         <li class="list-group-item">
-                                            <p>Send a credential to the person nominated as Account Admin</p>
-                                            <a href="/admin/oneregistration?send_credential={{Reg.VatID}}"
+                                            <p>Approve or Reject the request</p>
+                                            <a href="/admin/oneregistration?vat_id={{Reg.VatID}}&command=approve"
+                                                class="btn btn-primary">Approve request</a>
+                                            <a href="/admin/oneregistration?vat_id={{Reg.VatID}}&command=reject"
+                                                class="btn btn-danger">Reject request</a>
+                                        </li>
+                                        <li class="list-group-item">
+                                            <p>Send a credential to the Account Admin</p>
+                                            <a href="/admin/oneregistration?vat_id={{Reg.VatID}}&command=send_credential"
                                                 class="btn btn-primary">Send credential</a>
                                         </li>
                                     </ul>
 
                                 </div>
                             </div>
-
+                            {% endif %}
 
                         </div>
                     </div>

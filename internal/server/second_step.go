@@ -107,7 +107,6 @@ func (s *Server) HandleUpdateRepresentatives(w http.ResponseWriter, r *http.Requ
 	current.LEARIdCard = req.LEARIdCard
 	current.LEARMobileNumber = req.LEARMobileNumber
 	current.LEARCompleted = true
-	current.Role = "Seller"
 
 	err = s.DB.UpdateRepresentativesByVatID(req.VatID, current)
 	if err != nil {
@@ -129,6 +128,7 @@ func (s *Server) HandleUpdateRepresentatives(w http.ResponseWriter, r *http.Requ
 		// Record the error in the database
 		_ = s.DB.LogRegError(current.VatID, err.Error(), current.RegistrationID, current.Email)
 	} else {
+		current.Role = "Seller"
 		slog.Info("Second phase email sent", "email", current.Email)
 		current.Notified = true
 		if updateErr := s.DB.UpdateRegistrationStatus(current); updateErr != nil {

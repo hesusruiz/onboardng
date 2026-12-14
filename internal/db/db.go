@@ -16,6 +16,14 @@ import (
 	_ "modernc.org/sqlite"
 )
 
+type RegistrationStatus int
+
+const (
+	RegistrationStatusPending RegistrationStatus = iota
+	RegistrationStatusApproved
+	RegistrationStatusRejected
+)
+
 // RegistrationRecord represents a user registration record in the database
 type RegistrationRecord struct {
 
@@ -97,7 +105,7 @@ type RegistrationRecord struct {
 	// Files about the company's official registration and the LEAR have been provided, but may be pending its verification
 	FilesUploaded bool `json:"files_uploaded"`
 	// Status of the second step: 0 = pending, 1 = approved, 2 = rejected
-	Approved int `json:"approved"`
+	Approved RegistrationStatus `json:"approved"`
 	// Status of the credential lifecycle (empty string is the initial status)
 	CredentialStatus string `json:"credential_status"`
 }
@@ -185,7 +193,7 @@ type sqlExecer interface {
 	Exec(query string, args ...any) (sql.Result, error)
 }
 
-func (s *Service) SaveRegistration(reg *RegistrationRecord) error {
+func (s *Service) CreateRegistration(reg *RegistrationRecord) error {
 	insertQuery := `
 	INSERT INTO registrations (
 		registration_id, email, first_name, last_name, company_name, country, vat_id,
@@ -323,7 +331,7 @@ func (s *Service) UpdateRegistrationStatus(reg *RegistrationRecord) error {
 	return nil
 }
 
-func (s *Service) UpdateApproval(vatID string, approved int) error {
+func (s *Service) UpdateApproval(vatID string, approved RegistrationStatus) error {
 	now := time.Now()
 	query := `
 	UPDATE registrations SET

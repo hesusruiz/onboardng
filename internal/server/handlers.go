@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/hesusruiz/onboardng/internal/db"
 	"github.com/hesusruiz/utils/errl"
 )
 
@@ -115,8 +116,8 @@ func (s *Server) HandleOrgStatus(w http.ResponseWriter, r *http.Request) {
 	}
 
 	resp := struct {
-		Role     string `json:"role"`
-		Approved int    `json:"approved"`
+		Role     string                `json:"role"`
+		Approved db.RegistrationStatus `json:"approved"`
 	}{
 		Role:     reg.Role,
 		Approved: reg.Approved,

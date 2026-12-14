@@ -317,10 +317,56 @@ func (s *Server) registerAdminRoutes(mux *http.ServeMux) error {
 			return
 		}
 
-		// Get the vat_id from the query string
+		// The vat_id is compulsory
 		vatID := r.URL.Query().Get("vat_id")
 		if vatID == "" {
 			http.Error(w, "No VAT ID in request", http.StatusInternalServerError)
+			return
+		}
+
+		// Try to get the command from the query parameters. If no command, this is just a read.
+		command := r.URL.Query().Get("command")
+		if command == "" {
+			command = "get"
+		}
+
+		switch command {
+		case "get":
+			// Do nothing, we will render the page at the end
+
+		case "send_credential":
+			// Send credential to the user
+			http.Error(w, "Not yet implemented", http.StatusInternalServerError)
+			return
+
+		case "docs_received":
+			// Set the request status to docs received
+			http.Error(w, "Not yet implemented", http.StatusInternalServerError)
+			return
+
+		case "approve":
+			// Set the request status to approved
+			if err := s.DB.UpdateApproval(vatID, db.RegistrationStatusApproved); err != nil {
+				http.Error(w, "Failed to update approval", http.StatusInternalServerError)
+				return
+			}
+
+		case "reject":
+			// Set the request status to rejected
+			if err := s.DB.UpdateApproval(vatID, db.RegistrationStatusRejected); err != nil {
+				http.Error(w, "Failed to update rejection", http.StatusInternalServerError)
+				return
+			}
+
+		case "pending":
+			// Set the request status to pending
+			if err := s.DB.UpdateApproval(vatID, db.RegistrationStatusPending); err != nil {
+				http.Error(w, "Failed to update pending", http.StatusInternalServerError)
+				return
+			}
+
+		default:
+			http.Error(w, "Invalid command", http.StatusBadRequest)
 			return
 		}
 
@@ -339,6 +385,7 @@ func (s *Server) registerAdminRoutes(mux *http.ServeMux) error {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.WriteHeader(http.StatusOK)
 		w.Write([]byte(html))
+
 	}))
 
 	// Public route to serve styles for admin dashboard
@@ -359,7 +406,6 @@ func (s *Server) registerAdminRoutes(mux *http.ServeMux) error {
 		w.Write(data)
 	})
 
-	mux.Handle("/admin/registration", adminChain(s.PageAdminDetailsByVatID))
 	mux.Handle("/admin/api/registrations", adminChain(s.APIAdminGetRegistrations))
 	mux.Handle("/admin/api/registration", adminChain(s.APIAdminGetRegistrationByVatID))
 	mux.Handle("/admin/api/registration-logs", adminChain(s.APIAdminGetRegistrationLogs))
@@ -440,103 +486,6 @@ func (s *Server) PageAdminIndex(w http.ResponseWriter, r *http.Request) {
 		err = errl.Error(err)
 		slog.Error("executing template", "error", err.Error())
 		http.Error(w, "Error executing template", http.StatusInternalServerError)
-		return
-	}
-}
-
-func (s *Server) PageAdminDetailsByVatID(w http.ResponseWriter, r *http.Request) {
-
-	if r.Method != http.MethodGet && r.Method != http.MethodPost {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-
-	// Retrieve the user from the request context
-	user := passkeys.FromContext(r.Context())
-	if user == nil {
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
-		return
-	}
-	// Prepare the email to be used in the template
-	email := user.Email()
-
-	vatID := r.FormValue("vat_id")
-	if vatID == "" {
-		http.Error(w, "Missing vat_id", http.StatusBadRequest)
-		return
-	}
-
-	// If the user clicked a button in the details screen
-	if r.Method == http.MethodPost {
-		status := r.FormValue("status")
-		if status == "" {
-			http.Error(w, "Missing status", http.StatusBadRequest)
-			return
-		}
-		var approved int
-		switch status {
-		case "pending":
-			approved = 0
-		case "approved":
-			approved = 1
-		case "rejected":
-			approved = 2
-		default:
-			http.Error(w, "Invalid status", http.StatusBadRequest)
-			return
-		}
-		err := s.DB.UpdateApproval(vatID, approved)
-		if err != nil {
-			http.Error(w, "Error updating registration status", http.StatusInternalServerError)
-			return
-		}
-	}
-
-	registration, err := s.DB.GetRegistrationByVatID(vatID)
-	if err != nil {
-		http.Error(w, "Registration not found", http.StatusNotFound)
-		return
-	}
-
-	logs, err := s.DB.GetRegistrationLogs(vatID, 100, 0)
-	if err != nil {
-		http.Error(w, "Error fetching registration logs", http.StatusInternalServerError)
-		return
-	}
-
-	files, err := s.DB.GetRegistrationFiles(vatID, 100, 0)
-	if err != nil {
-		http.Error(w, "Error fetching registration files", http.StatusInternalServerError)
-		return
-	}
-
-	userWrite := user.HasRole(powersAdminWrite)
-
-	tplData := struct {
-		User      *passkeys.User
-		UserWrite bool
-		Email     string
-		Reg       *db.RegistrationRecord
-		Files     []*db.RegistrationFile
-		Logs      []*db.RegistrationLogEntry
-	}{
-		User:      user,
-		UserWrite: userWrite,
-		Email:     email,
-		Reg:       registration,
-		Files:     files,
-		Logs:      logs,
-	}
-
-	tpl, err := loadTemplate("templates", "detail.hbs")
-	if err != nil {
-		http.Error(w, "Error loading templates", http.StatusInternalServerError)
-		return
-	}
-
-	err = tpl.Execute(w, tplData)
-	if err != nil {
-		slog.Error("Error executing template", "err", errl.Error(err))
 		return
 	}
 }

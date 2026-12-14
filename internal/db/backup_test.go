@@ -27,8 +27,8 @@ func TestBackupAndRunMaintenance(t *testing.T) {
 		VatID:          "VAT-BACKUP-1",
 		CompanyName:    "Backup Company 1",
 	}
-	if err := svc.SaveRegistration(reg1); err != nil {
-		t.Fatalf("SaveRegistration(1) failed: %v", err)
+	if err := svc.CreateRegistration(reg1); err != nil {
+		t.Fatalf("CreateRegistration(1) failed: %v", err)
 	}
 
 	if err := svc.RunMaintenance(context.Background()); err != nil {
@@ -80,8 +80,8 @@ func TestBackupAndRunMaintenance(t *testing.T) {
 		VatID:          "VAT-BACKUP-2",
 		CompanyName:    "Backup Company 2",
 	}
-	if err := svc.SaveRegistration(reg2); err != nil {
-		t.Fatalf("SaveRegistration(2) failed: %v", err)
+	if err := svc.CreateRegistration(reg2); err != nil {
+		t.Fatalf("CreateRegistration(2) failed: %v", err)
 	}
 
 	if err := svc.Backup(context.Background()); err != nil {

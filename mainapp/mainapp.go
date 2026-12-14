@@ -12,6 +12,7 @@ import (
 	"log"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -21,6 +22,7 @@ import (
 
 	"filippo.io/age"
 	"github.com/fsnotify/fsnotify"
+	passkeys "github.com/hesusruiz/authgo"
 	"github.com/hesusruiz/onboardng/credissuance"
 	"github.com/hesusruiz/onboardng/internal/configuration"
 	"github.com/hesusruiz/onboardng/internal/db"
@@ -58,6 +60,12 @@ func Run() error {
 	sealEnv := sealCmd.String("env", "dev", "environment to seal (dev, pre or pro)")
 	newKey := sealCmd.Bool("newkey", false, "Generate a new key to use for encryption")
 
+	// Define the user command to create invitations
+	userCmd := flag.NewFlagSet("user", flag.ExitOnError)
+	userEmail := userCmd.String("email", "", "Email of the user to invite")
+	userDomain := userCmd.String("domain", "", "Full URL of the application")
+	userActions := userCmd.String("actions", "read", "Actions that the user can perform: 'read,write,admin'")
+
 	command := os.Getenv("ONBOARDNG_COMMAND")
 	var cmdArgs []string
 
@@ -69,7 +77,7 @@ func Run() error {
 	} else {
 		// If no ENV command, use CLI arg as command
 		if len(os.Args) < 2 {
-			usage(serveCmd, generateCmd, sealCmd)
+			usage(serveCmd, generateCmd, sealCmd, userCmd)
 			return nil
 		}
 		command = os.Args[1]
@@ -185,16 +193,64 @@ func Run() error {
 			log.Fatalf("Error sealing config: %v", err)
 		}
 
+	case "user":
+		// Create a user
+		userCmd.Parse(cmdArgs)
+
+		if *userEmail == "" {
+			log.Fatalf("Error: email is required")
+		}
+		if *userDomain == "" {
+			log.Fatalf("Error: domain is required")
+		}
+		if *userActions == "" {
+			log.Fatalf("Error: actions is required")
+		}
+
+		urlOrigin, err := url.Parse(*userDomain)
+		if err != nil {
+			return errl.Errorf("Failed to parse allowed origins: %w", err)
+		}
+		fmt.Println("urlOrigin: ", urlOrigin.Hostname())
+
+		actionArray := strings.Split(*userActions, ",")
+
+		pows := []passkeys.OnePower{
+			{
+				Type:     "domain",
+				Domain:   "onboardng",
+				Function: "admin",
+				Action:   actionArray,
+			},
+		}
+
+		pk, err := passkeys.NewPasskeys(passkeys.Config{
+			RPDisplayName: "Admin Panel",
+			RPID:          urlOrigin.Hostname(),
+			RPOrigins:     []string{*userDomain},
+			PathPrefix:    "/passkeys",
+			HomePage:      "/admin/index",
+		})
+		if err != nil {
+			return errl.Errorf("Failed to initialize Passkeys: %w", err)
+		}
+
+		token, err := pk.InviteUserPowers(*userEmail, pows)
+		if err != nil {
+			return errl.Errorf("Failed to invite user: %w", err)
+		}
+		fmt.Println("Invite token: ", token)
+
 	default:
 		// Show usage
-		usage(serveCmd, generateCmd, sealCmd)
+		usage(serveCmd, generateCmd, sealCmd, userCmd)
 	}
 
 	return nil
 
 }
 
-func usage(runCmd, generateCmd, sealCmd *flag.FlagSet) {
+func usage(runCmd, generateCmd, sealCmd, userCmd *flag.FlagSet) {
 	fmt.Printf("Usage: %s <command> [options]\n\n", filepath.Base(os.Args[0]))
 
 	fmt.Println("Commands:")
@@ -210,6 +266,11 @@ func usage(runCmd, generateCmd, sealCmd *flag.FlagSet) {
 	fmt.Println("seal      Seal the config file")
 	sealCmd.PrintDefaults()
 	fmt.Println()
+
+	fmt.Println("user      Invite a user")
+	userCmd.PrintDefaults()
+	fmt.Println()
+
 }
 
 // resolveConfigPath resolves the configuration file path based on provided path and environment.

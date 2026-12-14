@@ -453,7 +453,7 @@ func saveRegistration(requestData RegistrationRequest, s *Server) (*db.Registrat
 	}
 
 	// Create an initial registration in the database, updated with error and status later
-	if err := s.DB.SaveRegistration(reg); err != nil {
+	if err := s.DB.CreateRegistration(reg); err != nil {
 		if errors.Is(err, db.ErrorAlreadyExists) {
 			slog.Error("Registration conflict", "error", err)
 		} else {

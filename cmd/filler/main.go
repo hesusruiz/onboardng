@@ -50,7 +50,7 @@ func main() {
 			TMFRegistered:  tmfRegistered,
 		}
 
-		err = dbService.SaveRegistration(reg)
+		err = dbService.CreateRegistration(reg)
 		if err != nil {
 			slog.Error("Failed to save registration", "email", email, "error", err)
 			continue
