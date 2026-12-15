@@ -182,6 +182,85 @@ func performIssuanceEmail(ctx context.Context, token string, reg *db.Registratio
 	return nil
 }
 
+func performAccountAdminIssuanceEmail(ctx context.Context, token string, reg *db.RegistrationRecord, s *Server) error {
+
+	organizationIdentifierPrefix := "VAT" + reg.Country
+	organizationIdentifier := reg.VatID
+	if !strings.HasPrefix(reg.VatID, organizationIdentifierPrefix) {
+		organizationIdentifier = organizationIdentifierPrefix + "-" + reg.VatID
+	}
+
+	// Create the struct needed by the Issuer API for a credential for the self-registration
+	soloCredential := &credissuance.LEARIssuanceRequestBody{
+		Schema:        "LEARCredentialEmployee",
+		OperationMode: "S",
+		Format:        "jwt_vc_json",
+		Payload: credissuance.Payload{
+			Mandator: credissuance.Mandator{
+				OrganizationIdentifier: organizationIdentifier,
+				Organization:           reg.CompanyName,
+				Country:                reg.Country,
+				CommonName:             reg.LRFirstName + " " + reg.LRLastName,
+				Email:                  reg.LREmail,
+				SerialNumber:           "1234567890", // TODO: this is temporary because the Issuer requires a serialNumber
+			},
+			Mandatee: credissuance.Mandatee{
+				FirstName: reg.FirstName,
+				LastName:  reg.LastName,
+				Email:     reg.Email,
+			},
+			Power: []credissuance.Power{
+				{
+					Type:     "domain",
+					Domain:   "DOME",
+					Function: "Onboarding",
+					Action:   credissuance.Strings{"Execute"},
+				},
+				{
+					Type:     "domain",
+					Domain:   "DOME",
+					Function: "ProductOffering",
+					Action:   credissuance.Strings{"Create", "Update", "Delete"},
+				},
+			},
+		},
+	}
+
+	if _, err := s.Issuer.LEARIssuanceRequest(ctx, token, soloCredential); err != nil {
+		slog.Error("Error calling issuance service", "error", err)
+
+		// Record the error in the database
+		_ = s.DB.LogRegError(reg.VatID, fmt.Sprintf("Issuance error (in performIssuance): %v", err), reg.RegistrationID, reg.Email)
+
+		// Format the information we sent to the Issuer
+		buf, errformat := json.MarshalIndent(soloCredential, "", "  ")
+		if errformat != nil {
+			slog.Error("Error marshalling credential data", "error", errformat)
+			buf = []byte("Error marshalling credential data")
+		}
+
+		// Send an email to the internal team informing of the error, including the information that we wanted to issue
+		// They can perform the rest of the registration steps manually, transparently to the user.
+
+		if err := s.Mail.SendIssuerErrorEmail(reg, string(buf), err.Error()); err != nil {
+			slog.Error("Error sending issuer error email", "error", err)
+		} else {
+			_ = s.DB.LogRegWarn(reg.VatID, "Internal team notified of Issuer error", reg.RegistrationID, reg.Email)
+		}
+
+		return errl.Error(err)
+	}
+
+	// If the credential issuance was ok, update the database
+	reg.Issued = true
+	if err := s.DB.UpdateRegistrationStatus(reg); err != nil {
+		slog.Error("Error updating registration status with issuance success", "error", err)
+	} else {
+		_ = s.DB.LogRegInfo(reg.VatID, "Credential issued via email", reg.RegistrationID, reg.Email)
+	}
+	return nil
+}
+
 func createTMForumOrganization(ctx context.Context, token string, requestData RegistrationRequest, reg *db.RegistrationRecord, s *Server) error {
 
 	orgForm := credissuance.RegistrationRequest{

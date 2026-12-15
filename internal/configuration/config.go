@@ -72,11 +72,12 @@ type EnvConfig struct {
 
 // Features defines a set of feature flags which may depend on the environment at a given time
 type Features struct {
-	TMFServerEnabled bool     `yaml:"tmfServerEnabled"`
-	DirectIssuance   bool     `yaml:"directIssuance"`
-	NotValidateEmail bool     `yaml:"notValidateEmail"`
-	DisableAuth      bool     `yaml:"disableAuth"`
-	TestEmails       []string `yaml:"testEmails"`
+	CredentialIssuancePathOld string   `yaml:"credentialIssuancePathOld"`
+	TMFServerEnabled          bool     `yaml:"tmfServerEnabled"`
+	DirectIssuance            bool     `yaml:"directIssuance"`
+	NotValidateEmail          bool     `yaml:"notValidateEmail"`
+	DisableAuth               bool     `yaml:"disableAuth"`
+	TestEmails                []string `yaml:"testEmails"`
 }
 
 type RuntimeEnv string
