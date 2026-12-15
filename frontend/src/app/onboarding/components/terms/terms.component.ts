@@ -14,7 +14,7 @@ import { StepFooterComponent } from '../step-footer/step-footer.component';
 export class TermsComponent {
   @Input() acceptTermsControl!: FormControl;
   @Input() termsLabel = 'DOME Terms and Conditions for Customers';
-  @Input() termsUrl = 'https://dome-marketplace.eu/assets/documents/terms.pdf';
+  @Input() termsUrl = 'https://dome-marketplace.eu/myassets/documents/terms.pdf';
   @Output() next = new EventEmitter<void>();
   @Output() back = new EventEmitter<void>();
 }
