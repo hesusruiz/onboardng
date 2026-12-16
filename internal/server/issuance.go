@@ -147,7 +147,7 @@ func performIssuanceEmail(ctx context.Context, token string, reg *db.Registratio
 		},
 	}
 
-	if _, err := s.Issuer.LEARIssuanceRequest(ctx, token, soloCredential); err != nil {
+	if _, err := s.Issuer.LEARIssuanceRequestOld(ctx, token, soloCredential); err != nil {
 		slog.Error("Error calling issuance service", "error", err)
 
 		// Record the error in the database
@@ -226,7 +226,7 @@ func performAccountAdminIssuanceEmail(ctx context.Context, token string, reg *db
 		},
 	}
 
-	if _, err := s.Issuer.LEARIssuanceRequest(ctx, token, soloCredential); err != nil {
+	if _, err := s.Issuer.LEARIssuanceRequestOld(ctx, token, soloCredential); err != nil {
 		slog.Error("Error calling issuance service", "error", err)
 
 		// Record the error in the database

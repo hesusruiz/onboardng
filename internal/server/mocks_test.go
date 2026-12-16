@@ -122,7 +122,7 @@ type MockIssuance struct {
 	GetAccessTokenFunc           func(context.Context) (string, error)
 	TMFGetOrganizationByELSIFunc func(context context.Context, accessToken string, elsi string) ([]credissuance.Organization, error)
 	TMFDeleteOrganizationFunc    func(context context.Context, accessToken string, id string) error
-	LEARIssuanceRequestFunc      func(context context.Context, accessToken string, learCredData *credissuance.LEARIssuanceRequestBody) ([]byte, error)
+	LEARIssuanceRequestOldFunc   func(context context.Context, accessToken string, learCredData *credissuance.LEARIssuanceRequestBody) ([]byte, error)
 	LEARIssuanceRequestNewFunc   func(context context.Context, accessToken string, newCredData *credissuance.LEARIssuanceRequestBodyNew) (*credissuance.LEARIssuanceResponseNew, error)
 	TMFCreateOrganizationFunc    func(context context.Context, accessToken string, org *credissuance.Organization_Create) (*credissuance.Organization, error)
 	TMFUpdateOrganizationFunc    func(context context.Context, accessToken string, id string, org *credissuance.Organization_Update) (*credissuance.Organization, error)
@@ -137,8 +137,8 @@ func (m *MockIssuance) TMFGetOrganizationByELSI(context context.Context, accessT
 func (m *MockIssuance) TMFDeleteOrganization(context context.Context, accessToken string, id string) error {
 	return m.TMFDeleteOrganizationFunc(context, accessToken, id)
 }
-func (m *MockIssuance) LEARIssuanceRequest(context context.Context, accessToken string, learCredData *credissuance.LEARIssuanceRequestBody) ([]byte, error) {
-	return m.LEARIssuanceRequestFunc(context, accessToken, learCredData)
+func (m *MockIssuance) LEARIssuanceRequestOld(context context.Context, accessToken string, learCredData *credissuance.LEARIssuanceRequestBody) ([]byte, error) {
+	return m.LEARIssuanceRequestOldFunc(context, accessToken, learCredData)
 }
 func (m *MockIssuance) LEARIssuanceRequestNew(context context.Context, accessToken string, newCredData *credissuance.LEARIssuanceRequestBodyNew) (*credissuance.LEARIssuanceResponseNew, error) {
 	return m.LEARIssuanceRequestNewFunc(context, accessToken, newCredData)
