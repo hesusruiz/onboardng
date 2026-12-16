@@ -93,7 +93,10 @@ func NewHTTPServer(cfg *ServerConfig) (*Server, error) {
 
 		// Check the referrer to determine if its domain is 'dome-marketplace-dev2.org'.
 		// In that case, we redirect to 'dome-marketplace-dev2.org' only if our domain is 'dome-marketplace-sbx.org'
+		slog.Info("Referrer: ", slog.String("referrer", r.Referer()))
+		slog.Info("AppURL: ", slog.String("appurl", s.AppURL))
 		if strings.Contains(r.Referer(), "dome-marketplace-dev2.org") && s.AppURL == "https://dome-marketplace-sbx.org" {
+			slog.Info("Redirecting from dome-marketplace-dev2.org to dev.onboard.dome-marketplace.eu")
 			http.Redirect(w, r, "https://dev.onboard.dome-marketplace.eu", http.StatusSeeOther)
 			return
 		}
