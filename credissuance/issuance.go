@@ -108,12 +108,13 @@ type LEARIssuance struct {
 	privateKey        *ecdsa.PrivateKey
 	machineCredential string
 
-	verifierTokenEndpoint  string
-	verifierURL            string
-	myDidkey               string
-	credentialIssuancePath string
-	tmForumURL             string
-	httpClient             *http.Client
+	verifierTokenEndpoint     string
+	verifierURL               string
+	myDidkey                  string
+	credentialIssuancePath    string
+	credentialIssuancePathOld string
+	tmForumURL                string
+	httpClient                *http.Client
 }
 
 // NewLEARIssuance initializes a new LEARIssuance instance from the provided configuration.
@@ -167,6 +168,7 @@ func NewLEARIssuance(config configuration.EnvConfig) (*LEARIssuance, error) {
 	l.verifierURL = config.Verifier.URL
 	l.myDidkey = config.MyDidkey
 	l.credentialIssuancePath = config.Issuer.CredentialIssuancePath
+	l.credentialIssuancePathOld = config.Features.CredentialIssuancePathOld
 
 	// Store the TM Forum Base URL, stripping the trailing slash if present
 	l.tmForumURL = strings.TrimSuffix(config.TMForum.BaseURL, "/")
@@ -206,7 +208,7 @@ func (l *LEARIssuance) LEARIssuanceRequest(ctx context.Context, accessToken stri
 	}
 
 	fmt.Printf("Access Token: %v\n", accessToken)
-	fmt.Printf("Issuance Endpoint: %v\n", l.credentialIssuancePath)
+	fmt.Printf("Issuance Endpoint: %v\n", l.credentialIssuancePathOld)
 
 	// The request buffer
 	buf, err := json.Marshal(learCredData)
@@ -216,7 +218,7 @@ func (l *LEARIssuance) LEARIssuanceRequest(ctx context.Context, accessToken stri
 	requestBody := bytes.NewBuffer(buf)
 
 	// The request to send
-	req, err := http.NewRequestWithContext(ctx, "POST", l.credentialIssuancePath, requestBody)
+	req, err := http.NewRequestWithContext(ctx, "POST", l.credentialIssuancePathOld, requestBody)
 	if err != nil {
 		return nil, errl.Errorf("error creating http request: %w", err)
 	}
@@ -228,12 +230,12 @@ func (l *LEARIssuance) LEARIssuanceRequest(ctx context.Context, accessToken stri
 
 	resp, err := l.httpClient.Do(req)
 	if err != nil {
-		return nil, errl.Errorf("error calling LEAR Issuance Endpoint (%s): %w", l.credentialIssuancePath, err)
+		return nil, errl.Errorf("error calling LEAR Issuance Endpoint (%s): %w", l.credentialIssuancePathOld, err)
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode < 200 || resp.StatusCode > 399 {
-		return nil, errl.Errorf("error calling LEAR Issuance Endpoint (%s): %v", l.credentialIssuancePath, resp.Status)
+		return nil, errl.Errorf("error calling LEAR Issuance Endpoint (%s): %v", l.credentialIssuancePathOld, resp.Status)
 	}
 
 	ResponseBody, err := io.ReadAll(resp.Body)

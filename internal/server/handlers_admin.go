@@ -336,7 +336,38 @@ func (s *Server) registerAdminRoutes(mux *http.ServeMux) error {
 
 		case "send_credential":
 			// Send credential to the user
-			http.Error(w, "Not yet implemented", http.StatusInternalServerError)
+
+			// Get an access token to authenticate in the Issuer and TM Forum APIs
+			token, err := s.Issuer.GetAccessToken(r.Context())
+			if err != nil {
+				err = errl.Errorf("Failed to get access token for credential issuance: %v", err)
+				s.SendJSON(w, r, http.StatusInternalServerError, false, "Error getting access token", err.Error())
+				return
+			}
+
+			registration, err := s.DB.GetRegistrationByVatID(vatID)
+			if err != nil {
+				http.Error(w, "Registration not found", http.StatusNotFound)
+				return
+			}
+
+			err = performAccountAdminIssuanceEmail(r.Context(), token, registration, s)
+			if err != nil {
+				http.Error(w, "Failed to send credential", http.StatusInternalServerError)
+				return
+			}
+
+			slog.Info("Credential sent to the user")
+
+			html, err := adminViews.PageOneRegistration(registration, user)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			w.WriteHeader(http.StatusOK)
+			w.Write([]byte(html))
 			return
 
 		case "docs_received":
