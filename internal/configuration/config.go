@@ -5,19 +5,6 @@ import (
 	"fmt"
 )
 
-// // Config holds the configuration for the application for a specific environment.
-// type Config struct {
-// 	// The directory where the generated frontend will be placed.
-// 	DestDir string `yaml:"dest_dir"`
-// 	// The directory where the source code for the frontend is located.
-// 	SrcDir string `yaml:"src_dir"`
-// 	// The name of the application.
-// 	AppName string `yaml:"app_name"`
-
-// 	// Environment configuration
-// 	EnvConfig `yaml:",inline"`
-// }
-
 // EnvConfig holds the configuration for a specific environment.
 type EnvConfig struct {
 
@@ -75,7 +62,6 @@ type Features struct {
 	CredentialIssuancePathOld string   `yaml:"credentialIssuancePathOld"`
 	TMFServerEnabled          bool     `yaml:"tmfServerEnabled"`
 	DirectIssuance            bool     `yaml:"directIssuance"`
-	NotValidateEmail          bool     `yaml:"notValidateEmail"`
 	DisableAuth               bool     `yaml:"disableAuth"`
 	TestEmails                []string `yaml:"testEmails"`
 }
@@ -116,17 +102,6 @@ func (r RuntimeEnv) IsProduction() bool {
 	return r == Production
 }
 
-// func (c *Config) String() string {
-// 	var b strings.Builder
-
-// 	fmt.Fprintf(&b, "AppName: %s\n", c.AppName)
-// 	fmt.Fprintf(&b, "DestDir: %s\n", c.DestDir)
-// 	fmt.Fprintf(&b, "SrcDir: %s\n", c.SrcDir)
-// 	b.WriteString(c.EnvConfig.String())
-
-// 	return b.String()
-// }
-
 func (e *EnvConfig) String() string {
 
 	buf, err := json.MarshalIndent(e, "", "  ")
@@ -134,44 +109,6 @@ func (e *EnvConfig) String() string {
 		return "error formatting"
 	}
 	return fmt.Sprint(string(buf))
-
-	// var b strings.Builder
-
-	// fmt.Fprintf(&b, "Runtime: %s\n", e.Runtime)
-	// fmt.Fprintf(&b, "Debug: %t\n", e.Debug)
-	// fmt.Fprintf(&b, "AppURL: %s\n", e.AppURL)
-	// fmt.Fprintf(&b, "MyDidkey: %s\n", e.MyDidkey)
-	// fmt.Fprintf(&b, "PrivateKeyFile: %s\n", e.PrivateKeyFile)
-	// fmt.Fprintf(&b, "MachineCredentialFile: %s\n", e.MachineCredentialFile)
-	// fmt.Fprintf(&b, "Marketplace:\n")
-	// fmt.Fprintf(&b, "  URL: %s\n", e.Marketplace.URL)
-	// fmt.Fprintf(&b, "Verifier:\n")
-	// fmt.Fprintf(&b, "  URL: %s\n", e.Verifier.URL)
-	// fmt.Fprintf(&b, "  TokenEndpoint: %s\n", e.Verifier.TokenEndpoint)
-	// fmt.Fprintf(&b, "Issuer:\n")
-	// fmt.Fprintf(&b, "  CredentialIssuancePath: %s\n", e.Issuer.CredentialIssuancePath)
-	// fmt.Fprintf(&b, "Wallet:\n")
-	// fmt.Fprintf(&b, "  CredentialIssuanceCallback: %s\n", e.Wallet.CredentialIssuanceCallback)
-	// fmt.Fprintf(&b, "TMForum:\n")
-	// fmt.Fprintf(&b, "  BaseURL: %s\n", e.TMForum.BaseURL)
-	// fmt.Fprintf(&b, "Mail:\n")
-	// fmt.Fprintf(&b, "  OnboardTeamEmail: %v\n", e.Mail.OnboardTeamEmail)
-	// fmt.Fprintf(&b, "  IssuerTeamEmail: %v\n", e.Mail.IssuerTeamEmail)
-	// fmt.Fprintf(&b, "  CCTeamEmail: %v\n", e.Mail.CCTeamEmail)
-	// fmt.Fprintf(&b, "  TestRecipientEmail: %s\n", e.Mail.TestRecipientEmail)
-	// fmt.Fprintf(&b, "  TemplateDir: %s\n", e.Mail.TemplateDir)
-	// fmt.Fprintf(&b, "  SMTP:\n")
-	// fmt.Fprintf(&b, "    Enabled: %t\n", e.Mail.SMTP.Enabled)
-	// fmt.Fprintf(&b, "    Host: %s\n", e.Mail.SMTP.Host)
-	// fmt.Fprintf(&b, "    Port: %d\n", e.Mail.SMTP.Port)
-	// fmt.Fprintf(&b, "    TLS: %t\n", e.Mail.SMTP.TLS)
-	// fmt.Fprintf(&b, "    Username: %s\n", e.Mail.SMTP.Username)
-	// fmt.Fprintf(&b, "    PasswordFile: %s\n", e.Mail.SMTP.PasswordFile)
-	// fmt.Fprintf(&b, "Features:\n")
-	// fmt.Fprintf(&b, "  TMFServerEnabled: %t\n", e.Features.TMFServerEnabled)
-	// fmt.Fprintf(&b, "  DirectIssuance: %t\n", e.Features.DirectIssuance)
-
-	// return b.String()
 }
 
 type MarketplaceConfig struct {

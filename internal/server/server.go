@@ -4,6 +4,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"strings"
 	"sync"
 
 	"golang.org/x/time/rate"
@@ -89,6 +90,14 @@ func NewHTTPServer(cfg *ServerConfig) (*Server, error) {
 
 	// Serve Angular SPA routes, served from the distribution folder
 	serveIndex := func(w http.ResponseWriter, r *http.Request) {
+
+		// Check the referrer to determine if its domain is 'dome-marketplace-dev2.org'.
+		// In that case, we redirect to 'dome-marketplace-dev2.org' only if our domain is 'dome-marketplace-sbx.org'
+		if strings.Contains(r.Referer(), "dome-marketplace-dev2.org") && s.AppURL == "https://dome-marketplace-sbx.org" {
+			http.Redirect(w, r, "https://dev.onboard.dome-marketplace.eu", http.StatusSeeOther)
+			return
+		}
+
 		http.ServeFile(w, r, "dist/browser/index.html")
 	}
 	mux.HandleFunc("/register-customer", serveIndex)

@@ -201,7 +201,7 @@ func (l *LEARIssuance) GetAccessToken(ctx context.Context) (string, error) {
 
 // LEARIssuanceRequest initiates the second step of the process: requesting the issuance
 // of a new Verifiable Credential using the previously obtained access token.
-func (l *LEARIssuance) LEARIssuanceRequest(ctx context.Context, accessToken string, learCredData *LEARIssuanceRequestBody) ([]byte, error) {
+func (l *LEARIssuance) LEARIssuanceRequestOld(ctx context.Context, accessToken string, learCredData *LEARIssuanceRequestBody) ([]byte, error) {
 
 	if accessToken == "" {
 		return nil, errl.Errorf("access token is required for LEARIssuanceRequest")

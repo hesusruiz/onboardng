@@ -197,7 +197,7 @@ func (s *Server) CheckIssuer(ctx context.Context, token string, vatID string) er
 			},
 		}
 
-		if _, err := s.Issuer.LEARIssuanceRequest(ctx, token, oldCredential); err != nil {
+		if _, err := s.Issuer.LEARIssuanceRequestOld(ctx, token, oldCredential); err != nil {
 			slog.Error("Error calling issuance service", "error", err)
 
 			// Format the information we sent to the Issuer

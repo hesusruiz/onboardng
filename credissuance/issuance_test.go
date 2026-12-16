@@ -44,7 +44,7 @@ func TestLEARIssuanceRequest(t *testing.T) {
 	}
 
 	// Perform the issuance request
-	resp, err := issuer.LEARIssuanceRequest(context.Background(), "test-token", cred)
+	resp, err := issuer.LEARIssuanceRequestOld(context.Background(), "test-token", cred)
 	if err != nil {
 		t.Fatalf("LEARIssuanceRequest failed: %v", err)
 	}

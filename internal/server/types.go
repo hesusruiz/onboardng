@@ -46,7 +46,7 @@ type IssuanceServiceProvider interface {
 
 	// LEARIssuanceRequest initiates the second step of the process: requesting the issuance
 	// of a new Verifiable Credential using the previously obtained access token.
-	LEARIssuanceRequest(ctx context.Context, accessToken string, learCredData *credissuance.LEARIssuanceRequestBody) ([]byte, error)
+	LEARIssuanceRequestOld(ctx context.Context, accessToken string, learCredData *credissuance.LEARIssuanceRequestBody) ([]byte, error)
 	LEARIssuanceRequestNew(ctx context.Context, accessToken string, newCredData *credissuance.LEARIssuanceRequestBodyNew) (*credissuance.LEARIssuanceResponseNew, error)
 
 	TMFCreateOrganization(ctx context.Context, accessToken string, org *credissuance.Organization_Create) (*credissuance.Organization, error)
