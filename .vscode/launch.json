@@ -35,7 +35,9 @@
             "program": ".",
             "cwd": "${workspaceFolder}",
             "args": [
-                "serve", "-noauth=true", 
+                "serve",
+                "-env",
+                "pre"
             ]
         }
     ]
